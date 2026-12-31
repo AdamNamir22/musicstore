@@ -1,0 +1,724 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Shopping Cart - MusicStore{% endblock %}
+
+{% block stylesheets %}
+    {{ parent() }}
+    <style>
+        .cart-page {
+            margin-top: 76px;
+            padding: 60px 0;
+            min-height: calc(100vh - 76px);
+            background: var(--soft-white);
+        }
+
+        .page-header {
+            background: linear-gradient(135deg, var(--primary-blue), var(--dark-blue));
+            color: white;
+            padding: 50px 0;
+            margin-bottom: 50px;
+        }
+
+        .page-title {
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin-bottom: 10px;
+        }
+
+        .breadcrumb {
+            background: transparent;
+            padding: 0;
+            margin-bottom: 0;
+        }
+
+        .breadcrumb-item a {
+            color: rgba(255,255,255,0.8);
+            text-decoration: none;
+        }
+
+        .breadcrumb-item.active {
+            color: white;
+        }
+
+        /* Cart Items Section */
+        .cart-items-section {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+            margin-bottom: 30px;
+        }
+
+        .section-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--text-dark);
+            margin-bottom: 25px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .section-title i {
+            color: var(--primary-blue);
+        }
+
+        /* Cart Item Card */
+        .cart-item {
+            display: flex;
+            gap: 25px;
+            padding: 25px;
+            background: var(--soft-white);
+            border-radius: 15px;
+            margin-bottom: 20px;
+            transition: all 0.3s;
+            border: 2px solid transparent;
+        }
+
+        .cart-item:hover {
+            border-color: var(--accent-blue);
+            transform: translateX(5px);
+        }
+
+        .cart-item-image {
+            width: 120px;
+            height: 120px;
+            flex-shrink: 0;
+            background: white;
+            border-radius: 12px;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .cart-item-image img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .cart-item-details {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .cart-item-name {
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: var(--text-dark);
+            margin-bottom: 8px;
+        }
+
+        .cart-item-category {
+            color: var(--primary-blue);
+            font-size: 0.9rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            margin-bottom: 10px;
+        }
+
+        .cart-item-price {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--primary-blue);
+            margin-bottom: 15px;
+        }
+
+        .cart-item-stock {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: #10b981;
+            font-size: 0.9rem;
+            margin-bottom: auto;
+        }
+
+        .cart-item-stock.low-stock {
+            color: #f59e0b;
+        }
+
+        .cart-item-stock.out-of-stock {
+            color: #ef4444;
+        }
+
+        /* Quantity Controls */
+        .cart-item-actions {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .quantity-controls {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background: white;
+            padding: 8px 15px;
+            border-radius: 12px;
+            border: 2px solid #e5e7eb;
+        }
+
+        .quantity-btn {
+            width: 32px;
+            height: 32px;
+            border: none;
+            background: var(--primary-blue);
+            color: white;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s;
+        }
+
+        .quantity-btn:hover {
+            background: var(--dark-blue);
+            transform: scale(1.1);
+        }
+
+        .quantity-btn:disabled {
+            background: #d1d5db;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .quantity-display {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: var(--text-dark);
+            min-width: 40px;
+            text-align: center;
+        }
+
+        .btn-remove {
+            padding: 10px 20px;
+            background: #ef4444;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-remove:hover {
+            background: #dc2626;
+            transform: translateY(-2px);
+        }
+
+        .item-subtotal {
+            text-align: right;
+            margin-top: auto;
+        }
+
+        .item-subtotal-label {
+            color: var(--text-light);
+            font-size: 0.9rem;
+            margin-bottom: 5px;
+        }
+
+        .item-subtotal-amount {
+            font-size: 1.8rem;
+            font-weight: 900;
+            color: var(--primary-blue);
+        }
+
+        /* Cart Summary */
+        .cart-summary {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+            position: sticky;
+            top: 100px;
+        }
+
+        .summary-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--text-dark);
+            margin-bottom: 25px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .summary-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 15px 0;
+            border-bottom: 2px solid var(--soft-white);
+        }
+
+        .summary-row:last-child {
+            border-bottom: none;
+            padding-top: 20px;
+            margin-top: 10px;
+            border-top: 3px solid var(--primary-blue);
+        }
+
+        .summary-label {
+            color: var(--text-dark);
+            font-weight: 600;
+            font-size: 1rem;
+        }
+
+        .summary-value {
+            color: var(--text-dark);
+            font-weight: 700;
+            font-size: 1rem;
+        }
+
+        .summary-total .summary-label {
+            font-size: 1.3rem;
+            color: var(--text-dark);
+        }
+
+        .summary-total .summary-value {
+            font-size: 2rem;
+            color: var(--primary-blue);
+        }
+
+        .btn-checkout {
+            width: 100%;
+            padding: 18px;
+            background: linear-gradient(45deg, var(--primary-blue), var(--dark-blue));
+            color: white;
+            border: none;
+            border-radius: 15px;
+            font-size: 1.2rem;
+            font-weight: 700;
+            cursor: pointer;
+            margin-top: 20px;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .btn-checkout:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 30px rgba(37, 99, 235, 0.4);
+        }
+
+        .btn-continue {
+            width: 100%;
+            padding: 15px;
+            background: transparent;
+            color: var(--primary-blue);
+            border: 2px solid var(--primary-blue);
+            border-radius: 15px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 15px;
+            transition: all 0.3s;
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .btn-continue:hover {
+            background: var(--primary-blue);
+            color: white;
+        }
+
+        /* Empty Cart */
+        .empty-cart {
+            background: white;
+            border-radius: 20px;
+            padding: 80px 40px;
+            text-align: center;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+        }
+
+        .empty-cart-icon {
+            font-size: 6rem;
+            color: var(--text-light);
+            margin-bottom: 30px;
+        }
+
+        .empty-cart h3 {
+            font-size: 2rem;
+            color: var(--text-dark);
+            margin-bottom: 15px;
+        }
+
+        .empty-cart p {
+            color: var(--text-light);
+            font-size: 1.1rem;
+            margin-bottom: 30px;
+        }
+
+        /* Responsive */
+        @media (max-width: 992px) {
+            .cart-item {
+                flex-direction: column;
+            }
+
+            .cart-item-image {
+                width: 100%;
+                height: 200px;
+            }
+
+            .item-subtotal {
+                text-align: left;
+            }
+
+            .cart-summary {
+                position: static;
+                margin-top: 30px;
+            }
+        }
+
+        @media (max-width: 576px) {
+            .page-title {
+                font-size: 2rem;
+            }
+
+            .cart-item-actions {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .quantity-controls {
+                justify-content: center;
+            }
+        }
+    </style>
+{% endblock %}
+
+{% block body %}
+<div class="cart-page">
+    <!-- Page Header -->
+    <div class="page-header">
+        <div class="container">
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{{ path('app_home') }}">Home</a></li>
+                    <li class="breadcrumb-item active">Shopping Cart</li>
+                </ol>
+            </nav>
+            <h1 class="page-title"><i class="fas fa-shopping-cart"></i> Shopping Cart</h1>
+        </div>
+    </div>
+
+    <div class="container">
+        {% if cart_items is empty %}
+            <!-- Empty Cart State -->
+            <div class="empty-cart">
+                <div class="empty-cart-icon">
+                    <i class="fas fa-shopping-cart"></i>
+                </div>
+                <h3>Your Cart is Empty</h3>
+                <p>Looks like you haven't added any items to your cart yet.</p>
+                <a href="{{ path('products_index') }}" class="btn btn-primary btn-lg">
+                    <i class="fas fa-shopping-bag"></i> Start Shopping
+                </a>
+            </div>
+        {% else %}
+            <div class="row">
+                <!-- Cart Items -->
+                <div class="col-lg-8">
+                    <div class="cart-items-section">
+                        <h2 class="section-title">
+                            <i class="fas fa-list"></i>
+                            Cart Items (<span id="items-count">{{ cart_items|length }}</span>)
+                        </h2>
+
+                        {% for item in cart_items %}
+                            <div class="cart-item" data-cart-item="{{ item.product.id }}">
+                                <div class="cart-item-image">
+                                    {% if item.product.mainImageUrl %}
+                                        <img src="{{ item.product.mainImageUrl }}" alt="{{ item.product.name }}">
+                                    {% else %}
+                                        <i class="fas fa-music fa-3x text-muted"></i>
+                                    {% endif %}
+                                </div>
+
+                                <div class="cart-item-details">
+                                    <div class="cart-item-category">{{ item.product.category.name }}</div>
+                                    <h3 class="cart-item-name">{{ item.product.name }}</h3>
+                                    <div class="cart-item-price">{{ item.product.price|number_format(2, '.', ',') }} MAD</div>
+
+                                    <div class="cart-item-stock {% if item.product.stock < 5 %}low-stock{% endif %} {% if not item.product.isInStock %}out-of-stock{% endif %}">
+                                        <i class="fas fa-box"></i>
+                                        {% if item.product.isInStock %}
+                                            <span>{{ item.product.stock }} in stock</span>
+                                        {% else %}
+                                            <span>Out of stock</span>
+                                        {% endif %}
+                                    </div>
+
+                                    <div class="cart-item-actions">
+                                        <div class="quantity-controls" data-product-id="{{ item.product.id }}" data-max-stock="{{ item.product.stock }}">
+                                            <button type="button" class="quantity-btn qty-decrease" {% if item.quantity <= 1 %}disabled{% endif %}>
+                                                <i class="fas fa-minus"></i>
+                                            </button>
+                                            <span class="quantity-display">{{ item.quantity }}</span>
+                                            <button type="button" class="quantity-btn qty-increase" {% if item.quantity >= item.product.stock %}disabled{% endif %}>
+                                                <i class="fas fa-plus"></i>
+                                            </button>
+                                        </div>
+
+                                        <button type="button" class="btn-remove" data-product-id="{{ item.product.id }}" data-product-name="{{ item.product.name }}">
+                                            <i class="fas fa-trash"></i> Remove
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <div class="item-subtotal">
+                                    <div class="item-subtotal-label">Subtotal</div>
+                                    <div class="item-subtotal-amount">{{ item.subtotal|number_format(2, '.', ',') }} MAD</div>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <!-- Cart Summary -->
+                <div class="col-lg-4">
+                    <div class="cart-summary">
+                        <h3 class="summary-title">
+                            <i class="fas fa-receipt"></i>
+                            Order Summary
+                        </h3>
+
+                        <div class="summary-row summary-total">
+                            <span class="summary-label">Total</span>
+                            <span class="summary-value" id="cart-grand-total">{{ total|number_format(2, '.', ',') }} MAD</span>
+                        </div>
+
+                        <div class="text-center mt-3 mb-3">
+                            <small class="text-muted">
+                                <i class="fas fa-info-circle me-1"></i>
+                                Shipping calculated at checkout
+                            </small>
+                        </div>
+
+                        <form action="{{ path('checkout_index') }}" method="get">
+                            <button type="submit" class="btn-checkout">
+                                <i class="fas fa-lock"></i> Proceed to Checkout
+                            </button>
+                        </form>
+
+                        <a href="{{ path('products_index') }}" class="btn-continue">
+                            <i class="fas fa-arrow-left"></i> Continue Shopping
+                        </a>
+                    </div>
+                </div>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block javascripts %}
+    {{ parent() }}
+    <script>
+        // ==========================================
+        // CART PAGE AJAX FUNCTIONALITY - NO REFRESH
+        // ==========================================
+
+        // Update all cart totals in DOM
+        function updateCartTotals(cartData) {
+            const total = cartData.total;
+
+            // Update grand total (no tax, no shipping in cart)
+            document.getElementById('cart-grand-total').textContent = total.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',') + ' MAD';
+
+            // Update items count
+            document.getElementById('items-count').textContent = cartData.items.length;
+        }
+
+        // Update item subtotal in DOM
+        function updateItemSubtotal(productId, subtotal) {
+            const cartItem = document.querySelector(`[data-cart-item="${productId}"]`);
+            if (cartItem) {
+                const subtotalEl = cartItem.querySelector('.item-subtotal-amount');
+                if (subtotalEl) {
+                    subtotalEl.textContent = parseFloat(subtotal).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',') + ' MAD';
+                }
+            }
+        }
+
+        // Update cart quantity
+        function updateCartQuantity(productId, newQuantity) {
+            const formData = new FormData();
+            formData.append('quantity', newQuantity);
+
+            fetch('{{ path('cart_update', {id: '__ID__'}) }}'.replace('__ID__', productId), {
+                method: 'POST',
+                body: formData,
+                headers: {'X-CSRF-Token': '{{ csrf_token('store') }}',
+                    'X-Requested-With': 'XMLHttpRequest'
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    // Update cart badge
+                    document.getElementById('cart-count').textContent = data.cart_count;
+
+                    // Find the updated item in cart_data
+                    const updatedItem = data.cart_data.items.find(item => item.product.id == productId);
+                    if (updatedItem) {
+                        updateItemSubtotal(productId, updatedItem.subtotal);
+                    }
+
+                    // Update all totals
+                    updateCartTotals(data.cart_data);
+
+                    // Re-enable buttons
+                    const controls = document.querySelector(`[data-product-id="${productId}"]`);
+                    if (controls) {
+                        const currentQty = parseInt(controls.querySelector('.quantity-display').textContent);
+                        const maxStock = parseInt(controls.dataset.maxStock);
+
+                        controls.querySelectorAll('.quantity-btn').forEach(btn => btn.disabled = false);
+
+                        // Disable decrease if qty is 1
+                        if (currentQty <= 1) {
+                            controls.querySelector('.qty-decrease').disabled = true;
+                        }
+
+                        // Disable increase if at max stock
+                        if (currentQty >= maxStock) {
+                            controls.querySelector('.qty-increase').disabled = true;
+                        }
+                    }
+
+                    // Show toast notification
+                    showToast('success', 'Updated!', data.message);
+                } else {
+                    showToast('error', 'Error', data.message || 'Could not update quantity.');
+                    // Reload on error to restore correct state
+                    setTimeout(() => location.reload(), 1000);
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                showToast('error', 'Error', 'Could not update cart. Please try again.');
+                setTimeout(() => location.reload(), 1000);
+            });
+        }
+
+        // Remove item from cart
+        function removeFromCart(productId, productName) {
+            if (!confirm(`Remove ${productName} from cart?`)) {
+                return;
+            }
+
+            fetch('{{ path('cart_remove', {id: '__ID__'}) }}'.replace('__ID__', productId), {
+                method: 'POST',
+                headers: {'X-CSRF-Token': '{{ csrf_token('store') }}',
+                    'X-Requested-With': 'XMLHttpRequest'
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    // Update cart badge
+                    document.getElementById('cart-count').textContent = data.cart_count;
+
+                    // Remove item from DOM with animation
+                    const cartItem = document.querySelector(`[data-cart-item="${productId}"]`);
+                    if (cartItem) {
+                        cartItem.style.opacity = '0';
+                        cartItem.style.transform = 'translateX(-20px)';
+                        setTimeout(() => {
+                            cartItem.remove();
+
+                            // Check if cart is empty
+                            const remainingItems = document.querySelectorAll('[data-cart-item]');
+                            if (remainingItems.length === 0) {
+                                location.reload(); // Reload to show empty cart message
+                            } else {
+                                // Update totals
+                                updateCartTotals(data.cart_data);
+                            }
+                        }, 300);
+                    }
+
+                    showToast('success', 'Removed!', data.message);
+                } else {
+                    showToast('error', 'Error', data.message || 'Could not remove item.');
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                showToast('error', 'Error', 'Could not remove item. Please try again.');
+            });
+        }
+
+        // Initialize cart controls
+        document.addEventListener('DOMContentLoaded', function() {
+            // Handle quantity decrease buttons
+            document.querySelectorAll('.qty-decrease').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const controls = this.closest('.quantity-controls');
+                    const productId = controls.dataset.productId;
+                    const display = controls.querySelector('.quantity-display');
+                    const currentQty = parseInt(display.textContent);
+
+                    if (currentQty > 1) {
+                        const newQty = currentQty - 1;
+
+                        // Update display INSTANTLY
+                        display.textContent = newQty;
+
+                        // Disable buttons during update
+                        this.disabled = true;
+                        controls.querySelector('.qty-increase').disabled = true;
+
+                        updateCartQuantity(productId, newQty);
+                    }
+                });
+            });
+
+            // Handle quantity increase buttons
+            document.querySelectorAll('.qty-increase').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const controls = this.closest('.quantity-controls');
+                    const productId = controls.dataset.productId;
+                    const maxStock = parseInt(controls.dataset.maxStock);
+                    const display = controls.querySelector('.quantity-display');
+                    const currentQty = parseInt(display.textContent);
+
+                    if (currentQty < maxStock) {
+                        const newQty = currentQty + 1;
+
+                        // Update display INSTANTLY
+                        display.textContent = newQty;
+
+                        // Disable buttons during update
+                        this.disabled = true;
+                        controls.querySelector('.qty-decrease').disabled = true;
+
+                        updateCartQuantity(productId, newQty);
+                    }
+                });
+            });
+
+            // Handle remove buttons
+            document.querySelectorAll('.btn-remove').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const productId = this.dataset.productId;
+                    const productName = this.dataset.productName;
+                    removeFromCart(productId, productName);
+                });
+            });
+        });
+    </script>
+{% endblock %}

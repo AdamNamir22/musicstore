@@ -1,0 +1,385 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Register - MusicStore{% endblock %}
+
+{% block stylesheets %}
+    {{ parent() }}
+    <style>
+        .auth-page {
+            min-height: calc(100vh - 76px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 40px 0;
+            margin-top: 76px;
+            background: linear-gradient(135deg, #e0f2fe 0%, #dbeafe 100%);
+        }
+
+        .auth-container {
+            background: white;
+            border-radius: 30px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.15);
+            overflow: hidden;
+            max-width: 1100px;
+            width: 100%;
+            margin: 0 20px;
+        }
+
+        .auth-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            min-height: 650px;
+        }
+
+        /* Left Side - Form */
+        .auth-form-side {
+            padding: 60px 50px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .auth-header {
+            margin-bottom: 40px;
+        }
+
+        .auth-icon {
+            width: 70px;
+            height: 70px;
+            background: linear-gradient(135deg, var(--primary-blue), var(--dark-blue));
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            color: white;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 30px rgba(37, 99, 235, 0.3);
+        }
+
+        .auth-title {
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--text-dark);
+            margin-bottom: 10px;
+        }
+
+        .auth-subtitle {
+            color: var(--text-light);
+            font-size: 1rem;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-label {
+            display: block;
+            font-weight: 600;
+            color: var(--text-dark);
+            margin-bottom: 10px;
+            font-size: 0.95rem;
+        }
+
+        .form-label i {
+            margin-right: 8px;
+            color: var(--primary-blue);
+        }
+
+        .form-control-custom {
+            width: 100%;
+            padding: 15px 20px;
+            border: 2px solid #e5e7eb;
+            border-radius: 15px;
+            font-size: 1rem;
+            transition: all 0.3s;
+            background: #f9fafb;
+        }
+
+        .form-control-custom:focus {
+            outline: none;
+            border-color: var(--primary-blue);
+            background: white;
+            box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.1);
+        }
+
+        .password-wrapper {
+            position: relative;
+        }
+
+        .password-toggle {
+            position: absolute;
+            right: 20px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: none;
+            border: none;
+            color: var(--text-light);
+            cursor: pointer;
+            font-size: 1.1rem;
+        }
+
+        .password-toggle:hover {
+            color: var(--primary-blue);
+        }
+
+        .form-check {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            margin-bottom: 25px;
+        }
+
+        .form-check-input {
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+            margin-top: 2px;
+        }
+
+        .form-check-label {
+            color: var(--text-dark);
+            cursor: pointer;
+            font-size: 0.9rem;
+            line-height: 1.4;
+        }
+
+        .form-check-label a {
+            color: var(--primary-blue);
+            text-decoration: none;
+        }
+
+        .form-check-label a:hover {
+            text-decoration: underline;
+        }
+
+        .btn-auth {
+            width: 100%;
+            padding: 16px;
+            background: linear-gradient(135deg, var(--primary-blue), var(--dark-blue));
+            border: none;
+            border-radius: 15px;
+            color: white;
+            font-weight: 700;
+            font-size: 1.1rem;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 10px 30px rgba(37, 99, 235, 0.4);
+        }
+
+        .btn-auth:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 15px 40px rgba(37, 99, 235, 0.5);
+        }
+
+        .auth-footer {
+            text-align: center;
+            margin-top: 30px;
+            padding-top: 30px;
+            border-top: 1px solid #e5e7eb;
+        }
+
+        .auth-footer p {
+            color: var(--text-light);
+            margin-bottom: 10px;
+        }
+
+        .auth-footer a {
+            color: var(--primary-blue);
+            font-weight: 600;
+            text-decoration: none;
+        }
+
+        .auth-footer a:hover {
+            text-decoration: underline;
+        }
+
+        .password-strength {
+            margin-top: 8px;
+            font-size: 0.85rem;
+            color: var(--text-light);
+        }
+
+        /* Right Side - Logo */
+        .auth-image-side {
+            background: linear-gradient(135deg, var(--primary-blue), var(--dark-blue));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 60px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .auth-image-side::before {
+            content: '';
+            position: absolute;
+            width: 300px;
+            height: 300px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 50%;
+            top: -100px;
+            right: -100px;
+        }
+
+        .auth-image-side::after {
+            content: '';
+            position: absolute;
+            width: 200px;
+            height: 200px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 50%;
+            bottom: -50px;
+            left: -50px;
+        }
+
+        .floating-logo {
+            max-width: 80%;
+            height: auto;
+            filter: drop-shadow(0 20px 40px rgba(0, 0, 0, 0.3));
+            animation: float 3s ease-in-out infinite;
+            position: relative;
+            z-index: 1;
+        }
+
+        @keyframes float {
+            0%, 100% {
+                transform: translateY(0px);
+            }
+            50% {
+                transform: translateY(-20px);
+            }
+        }
+
+        /* Responsive */
+        @media (max-width: 992px) {
+            .auth-content {
+                grid-template-columns: 1fr;
+            }
+
+            .auth-image-side {
+                display: none;
+            }
+
+            .auth-form-side {
+                padding: 40px 30px;
+            }
+        }
+
+        @media (max-width: 576px) {
+            .auth-form-side {
+                padding: 30px 20px;
+            }
+
+            .auth-title {
+                font-size: 1.75rem;
+            }
+        }
+    </style>
+{% endblock %}
+
+{% block body %}
+<div class="auth-page">
+    <div class="auth-container">
+        <div class="auth-content">
+            <!-- Left Side - Form -->
+            <div class="auth-form-side">
+                <div class="auth-header">
+                    <div class="auth-icon">
+                        <i class="fas fa-user-plus"></i>
+                    </div>
+                    <h1 class="auth-title">Create Account</h1>
+                    <p class="auth-subtitle">Join MusicStore and start shopping!</p>
+                </div>
+
+                {{ form_start(registrationForm) }}
+                    <div class="form-group">
+                        <label class="form-label" for="registration_form_fullName">
+                            <i class="fas fa-user"></i> Full Name
+                        </label>
+                        {{ form_widget(registrationForm.fullName, {'attr': {'class': 'form-control-custom', 'placeholder': 'Enter your full name'}}) }}
+                        {{ form_errors(registrationForm.fullName) }}
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="registration_form_email">
+                            <i class="fas fa-envelope"></i> Email Address
+                        </label>
+                        {{ form_widget(registrationForm.email, {'attr': {'class': 'form-control-custom', 'placeholder': 'Enter your email'}}) }}
+                        {{ form_errors(registrationForm.email) }}
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="registration_form_plainPassword_first">
+                            <i class="fas fa-lock"></i> Password
+                        </label>
+                        <div class="password-wrapper">
+                            {{ form_widget(registrationForm.plainPassword.first, {'attr': {'class': 'form-control-custom', 'placeholder': 'Create a password'}}) }}
+                            <button type="button" class="password-toggle" onclick="togglePassword('registration_form_plainPassword_first', 'toggleIcon1')">
+                                <i class="fas fa-eye" id="toggleIcon1"></i>
+                            </button>
+                        </div>
+                        <div class="password-strength">
+                            <i class="fas fa-info-circle"></i> At least 6 characters
+                        </div>
+                        {{ form_errors(registrationForm.plainPassword.first) }}
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="registration_form_plainPassword_second">
+                            <i class="fas fa-lock"></i> Confirm Password
+                        </label>
+                        <div class="password-wrapper">
+                            {{ form_widget(registrationForm.plainPassword.second, {'attr': {'class': 'form-control-custom', 'placeholder': 'Confirm your password'}}) }}
+                            <button type="button" class="password-toggle" onclick="togglePassword('registration_form_plainPassword_second', 'toggleIcon2')">
+                                <i class="fas fa-eye" id="toggleIcon2"></i>
+                            </button>
+                        </div>
+                        {{ form_errors(registrationForm.plainPassword.second) }}
+                    </div>
+
+                    {% if app.environment == 'dev' %}
+                        <p class="text-muted small">Local demo only. Use fictional details and a password you do not use elsewhere.</p>
+                    {% endif %}
+
+                    <button type="submit" class="btn-auth">
+                        <i class="fas fa-user-plus me-2"></i> Create Account
+                    </button>
+                {{ form_end(registrationForm) }}
+
+                <div class="auth-footer">
+                    <p>Already have an account?</p>
+                    <a href="{{ path('app_login') }}">
+                        <i class="fas fa-sign-in-alt"></i> Login here
+                    </a>
+                </div>
+            </div>
+
+            <!-- Right Side - Logo -->
+            <div class="auth-image-side">
+                <img src="/uploads/logo.png" alt="MusicStore" class="floating-logo">
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block javascripts %}
+    {{ parent() }}
+    <script>
+        function togglePassword(inputId, iconId) {
+            const passwordInput = document.getElementById(inputId);
+            const toggleIcon = document.getElementById(iconId);
+
+            if (passwordInput.type === 'password') {
+                passwordInput.type = 'text';
+                toggleIcon.classList.remove('fa-eye');
+                toggleIcon.classList.add('fa-eye-slash');
+            } else {
+                passwordInput.type = 'password';
+                toggleIcon.classList.remove('fa-eye-slash');
+                toggleIcon.classList.add('fa-eye');
+            }
+        }
+    </script>
+{% endblock %}

@@ -1,0 +1,7 @@
+{% set icons = {string: 'guitar', percussion: 'drum', keyboard: 'keyboard', electronic: 'sliders', vocal: 'microphone', brass: 'volume-high', woodwind: 'wind'} %}
+<a class="collection-link" href="{{ path('category_show', {id: category.id}) }}">
+    <i class="fas fa-{{ icons[category.slug] ?? 'music' }} fa-2x mb-4" aria-hidden="true"></i>
+    <h2 class="h4 fw-bold">{{ category.name }}</h2>
+    <p>{{ category.description }}</p>
+    <span class="mt-auto">{{ category.products|length }} products <i class="fas fa-arrow-right ms-1" aria-hidden="true"></i></span>
+</a>

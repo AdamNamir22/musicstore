@@ -1,0 +1,33 @@
+name: MusicStore checks
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  demo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build the demo and apply MySQL migrations
+        run: docker compose up -d --build --wait
+      - name: Verify the storefront and database
+        run: |
+          curl -fsS http://127.0.0.1:8000/products > /tmp/catalog.html
+          grep -q 'Fender Stratocaster' /tmp/catalog.html
+          docker compose exec -T app composer validate --strict
+          docker compose exec -T app php bin/console doctrine:schema:validate
+          docker compose exec -T app php bin/console lint:container
+          docker compose exec -T app php bin/console lint:twig templates
+      - name: Run functional tests
+        run: docker compose exec -T -e APP_ENV=test app php bin/phpunit
+      - name: Show startup errors
+        if: failure()
+        run: docker compose logs --tail=60 app
+      - name: Stop the demo
+        if: always()
+        run: docker compose down

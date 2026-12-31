@@ -1,0 +1,371 @@
+{% extends 'admin/admin_base.html.twig' %}
+
+{% block title %}Orders Management{% endblock %}
+{% block page_heading %}Orders Management{% endblock %}
+
+{% block body %}
+<div class="page-header">
+    <div>
+        <h2 class="page-title">Orders Management</h2>
+        <p class="page-description">Manage and track all customer orders</p>
+    </div>
+</div>
+
+
+<!-- Order Status Filter Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-lg-2 col-md-4 col-6">
+        <a href="{{ path('admin_orders') }}" class="status-filter-card {{ app.request.query.get('status') is null ? 'active' : '' }}">
+            <div class="status-filter-icon all">
+                <i class="fas fa-list"></i>
+            </div>
+            <div class="status-filter-info">
+                <div class="status-filter-label">All Orders</div>
+                <div class="status-filter-count">{{ all_orders|length }}</div>
+            </div>
+        </a>
+    </div>
+    <div class="col-lg-2 col-md-4 col-6">
+        <a href="{{ path('admin_orders', {status: 'pending'}) }}" class="status-filter-card {{ app.request.query.get('status') == 'pending' ? 'active' : '' }}">
+            <div class="status-filter-icon pending">
+                <i class="fas fa-clock"></i>
+            </div>
+            <div class="status-filter-info">
+                <div class="status-filter-label">Pending</div>
+                <div class="status-filter-count">{{ all_orders|filter(o => o.status == 'pending')|length }}</div>
+            </div>
+        </a>
+    </div>
+    <div class="col-lg-2 col-md-4 col-6">
+        <a href="{{ path('admin_orders', {status: 'processing'}) }}" class="status-filter-card {{ app.request.query.get('status') == 'processing' ? 'active' : '' }}">
+            <div class="status-filter-icon processing">
+                <i class="fas fa-spinner"></i>
+            </div>
+            <div class="status-filter-info">
+                <div class="status-filter-label">Processing</div>
+                <div class="status-filter-count">{{ all_orders|filter(o => o.status == 'processing')|length }}</div>
+            </div>
+        </a>
+    </div>
+    <div class="col-lg-2 col-md-4 col-6">
+        <a href="{{ path('admin_orders', {status: 'shipped'}) }}" class="status-filter-card {{ app.request.query.get('status') == 'shipped' ? 'active' : '' }}">
+            <div class="status-filter-icon shipped">
+                <i class="fas fa-truck"></i>
+            </div>
+            <div class="status-filter-info">
+                <div class="status-filter-label">Shipped</div>
+                <div class="status-filter-count">{{ all_orders|filter(o => o.status == 'shipped')|length }}</div>
+            </div>
+        </a>
+    </div>
+    <div class="col-lg-2 col-md-4 col-6">
+        <a href="{{ path('admin_orders', {status: 'delivered'}) }}" class="status-filter-card {{ app.request.query.get('status') == 'delivered' ? 'active' : '' }}">
+            <div class="status-filter-icon delivered">
+                <i class="fas fa-check-circle"></i>
+            </div>
+            <div class="status-filter-info">
+                <div class="status-filter-label">Delivered</div>
+                <div class="status-filter-count">{{ all_orders|filter(o => o.status == 'delivered')|length }}</div>
+            </div>
+        </a>
+    </div>
+    <div class="col-lg-2 col-md-4 col-6">
+        <a href="{{ path('admin_orders', {status: 'cancelled'}) }}" class="status-filter-card {{ app.request.query.get('status') == 'cancelled' ? 'active' : '' }}">
+            <div class="status-filter-icon cancelled">
+                <i class="fas fa-times-circle"></i>
+            </div>
+            <div class="status-filter-info">
+                <div class="status-filter-label">Cancelled</div>
+                <div class="status-filter-count">{{ all_orders|filter(o => o.status == 'cancelled')|length }}</div>
+            </div>
+        </a>
+    </div>
+</div>
+
+<!-- Orders Table -->
+<div class="admin-card">
+    <div class="card-header-custom">
+        <h3 class="card-title">
+            <i class="fas fa-shopping-bag me-2"></i>
+            Orders List
+            {% if app.request.query.get('status') %}
+                <span class="badge bg-{{ app.request.query.get('status') == 'pending' ? 'warning' : (app.request.query.get('status') == 'processing' ? 'info' : (app.request.query.get('status') == 'shipped' ? 'primary' : (app.request.query.get('status') == 'delivered' ? 'success' : 'danger'))) }}">
+                    {{ app.request.query.get('status')|title }}
+                </span>
+            {% else %}
+                <span class="badge bg-primary">All</span>
+            {% endif %}
+        </h3>
+    </div>
+
+    {% if orders|length > 0 %}
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead>
+                <tr>
+                    <th>Order #</th>
+                    <th>Customer</th>
+                    <th>Date</th>
+                    <th>Items</th>
+                    <th>Total</th>
+                    <th>Payment</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for order in orders %}
+                <tr>
+                    <td>
+                        <strong class="text-primary">{{ order.orderNumber }}</strong>
+                    </td>
+                    <td>
+                        <div class="d-flex align-items-center">
+                            <div class="user-avatar-sm me-2">
+                                {{ order.user.fullName[:2]|upper }}
+                            </div>
+                            <div>
+                                <div class="fw-semibold">{{ order.user.fullName }}</div>
+                                <small class="text-muted">{{ order.user.email }}</small>
+                            </div>
+                        </div>
+                    </td>
+                    <td>
+                        <div>{{ order.createdAt|date('M d, Y') }}</div>
+                        <small class="text-muted">{{ order.createdAt|date('h:i A') }}</small>
+                    </td>
+                    <td>
+                        <span class="badge bg-light text-dark">
+                            <i class="fas fa-box me-1"></i>
+                            {{ order.orderItems|length }} item(s)
+                        </span>
+                    </td>
+                    <td>
+                        <strong class="text-primary">{{ order.totalAmount|number_format(2, '.', ',') }} MAD</strong>
+                    </td>
+                    <td>
+                        <span class="badge bg-light text-dark">
+                            {% if order.paymentMethod == 'cash_on_delivery' %}
+                                <i class="fas fa-money-bill me-1"></i> Cash
+                            {% elseif order.paymentMethod == 'credit_card' %}
+                                <i class="fas fa-credit-card me-1"></i> Card
+                            {% else %}
+                                <i class="fas fa-university me-1"></i> {{ order.paymentMethod|replace({'_': ' '})|title }}
+                            {% endif %}
+                        </span>
+                    </td>
+                    <td>
+                        <span class="badge bg-{{ order.statusBadgeClass }}">
+                            {{ order.statusLabel }}
+                        </span>
+                    </td>
+                    <td>
+                        <div class="btn-group" role="group">
+                            <a href="{{ path('admin_order_show', {id: order.id}) }}"
+                               class="btn btn-sm btn-outline-primary"
+                               title="View Details">
+                                <i class="fas fa-eye"></i>
+                            </a>
+                            <button type="button"
+                                    class="btn btn-sm btn-outline-danger"
+                                    onclick="confirmDelete({{ order.id }}, '{{ order.orderNumber }}')"
+                                    title="Delete Order">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="text-center py-5">
+        <i class="fas fa-inbox fa-4x text-muted mb-3"></i>
+        <h4 class="text-muted">No Orders Found</h4>
+        <p class="text-muted mb-0">
+            {% if app.request.query.get('status') %}
+                No orders with status "{{ app.request.query.get('status') }}" yet.
+            {% else %}
+                No orders have been placed yet.
+            {% endif %}
+        </p>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Delete Confirmation Modal -->
+<div class="modal fade" id="deleteModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title">
+                    <i class="fas fa-exclamation-triangle me-2"></i>
+                    Confirm Deletion
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p class="mb-0">Are you sure you want to delete order <strong id="orderNumber"></strong>?</p>
+                <p class="text-muted small mb-0 mt-2">This action cannot be undone.</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <form id="deleteForm" method="POST" style="display: inline;">
+                <input type="hidden" name="_token" value="{{ csrf_token('store') }}">
+                    <button type="submit" class="btn btn-danger">
+                        <i class="fas fa-trash me-1"></i> Delete Order
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    /* Status Filter Cards */
+    .status-filter-card {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 15px;
+        background: white;
+        border-radius: 12px;
+        border: 2px solid #e9ecef;
+        text-decoration: none;
+        transition: all 0.3s ease;
+        cursor: pointer;
+    }
+
+    .status-filter-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        border-color: var(--primary-blue);
+    }
+
+    .status-filter-card.active {
+        border-color: var(--primary-blue);
+        background: linear-gradient(135deg, var(--primary-blue), var(--dark-blue));
+    }
+
+    .status-filter-card.active .status-filter-icon {
+        background: rgba(255, 255, 255, 0.2);
+        color: white;
+    }
+
+    .status-filter-card.active .status-filter-label,
+    .status-filter-card.active .status-filter-count {
+        color: white;
+    }
+
+    .status-filter-icon {
+        width: 45px;
+        height: 45px;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 20px;
+    }
+
+    .status-filter-icon.all { background: #e3f2fd; color: #2196f3; }
+    .status-filter-icon.pending { background: #fff3cd; color: #ffc107; }
+    .status-filter-icon.processing { background: #cfe2ff; color: #0d6efd; }
+    .status-filter-icon.shipped { background: #e7e3fc; color: #8b5cf6; }
+    .status-filter-icon.delivered { background: #d1f4e0; color: #10b981; }
+    .status-filter-icon.cancelled { background: #f8d7da; color: #dc3545; }
+
+    .status-filter-label {
+        font-size: 12px;
+        color: #7F8C8D;
+        font-weight: 500;
+    }
+
+    .status-filter-count {
+        font-size: 20px;
+        font-weight: 700;
+        color: #2C3E50;
+    }
+
+    /* User Avatar */
+    .user-avatar-sm {
+        width: 35px;
+        height: 35px;
+        border-radius: 8px;
+        background: linear-gradient(135deg, #2563eb, #3b82f6);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-weight: 600;
+        font-size: 13px;
+    }
+
+    /* Table Styling */
+    .table thead th {
+        background: #f8f9fa;
+        color: #2C3E50;
+        font-weight: 600;
+        font-size: 13px;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        border: none;
+        padding: 15px;
+    }
+
+    .table tbody tr {
+        border-bottom: 1px solid #f1f3f5;
+        transition: background-color 0.2s ease;
+    }
+
+    .table tbody tr:hover {
+        background: #f8f9fa;
+    }
+
+    .table tbody td {
+        padding: 15px;
+        vertical-align: middle;
+    }
+
+    .btn-group .btn {
+        border-radius: 8px !important;
+        margin: 0 2px;
+    }
+
+    .badge {
+        font-weight: 500;
+        padding: 6px 12px;
+        border-radius: 6px;
+    }
+
+    @media (max-width: 768px) {
+        .status-filter-card {
+            padding: 12px;
+        }
+
+        .status-filter-icon {
+            width: 40px;
+            height: 40px;
+            font-size: 18px;
+        }
+
+        .status-filter-count {
+            font-size: 18px;
+        }
+
+        .status-filter-label {
+            font-size: 11px;
+        }
+    }
+</style>
+
+<script>
+    function confirmDelete(orderId, orderNumber) {
+        document.getElementById('orderNumber').textContent = orderNumber;
+        document.getElementById('deleteForm').action = '{{ path('admin_order_delete', {id: '__ID__'}) }}'.replace('__ID__', orderId);
+
+        const modal = new bootstrap.Modal(document.getElementById('deleteModal'));
+        modal.show();
+    }
+</script>
+{% endblock %}

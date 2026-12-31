@@ -1,0 +1,14 @@
+{% extends 'admin/admin_base.html.twig' %}
+
+{% block title %}Store information{% endblock %}
+{% block page_heading %}Store information{% endblock %}
+{% block body %}
+    <div class="admin-card p-4">
+        <h2 class="page-title">Local demo</h2>
+        <p>Orders use Moroccan dirhams and cash on delivery. Shipping is free in Fes and costs 40 MAD elsewhere.</p>
+        <p>Use <a href="{{ path('admin_products') }}">Products</a> to update stock and prices.
+        Use <a href="{{ path('admin_orders') }}">Orders</a> to change the delivery status.
+        Cancelling a pending or processing order returns its items to stock.</p>
+        <p class="mb-0">This demo does not take real payments or send shipments.</p>
+    </div>
+{% endblock %}

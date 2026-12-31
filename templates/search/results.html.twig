@@ -1,0 +1,7 @@
+{% extends 'products/index.html.twig' %}
+
+{% block title %}Product search - MusicStore{% endblock %}
+{% block catalog_title %}Search results{% endblock %}
+{% block catalog_description %}
+    {% if search_query %}Results for “{{ search_query }}”{% else %}Enter a product name in the search field.{% endif %}
+{% endblock %}

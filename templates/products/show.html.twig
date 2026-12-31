@@ -1,0 +1,649 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ product.name }} - MusicStore{% endblock %}
+
+{% block stylesheets %}
+    {{ parent() }}
+    <style>
+        .product-detail-page {
+            margin-top: 76px;
+            padding: 40px 0;
+            min-height: calc(100vh - 76px);
+        }
+
+        .breadcrumb {
+            background: transparent;
+            padding: 0;
+            margin-bottom: 30px;
+        }
+
+        .breadcrumb-item a {
+            color: var(--primary-blue);
+            text-decoration: none;
+        }
+
+        .breadcrumb-item a:hover {
+            text-decoration: underline;
+        }
+
+        .breadcrumb-item.active {
+            color: var(--text-light);
+        }
+
+        /* Product Image Gallery */
+        .product-images {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+            position: sticky;
+            top: 100px;
+        }
+
+        .main-image-wrapper {
+            width: 100%;
+            height: 500px;
+            background: #f9fafb;
+            border-radius: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 20px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .main-image {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+            border-radius: 15px;
+        }
+
+        .product-badge-detail {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            padding: 10px 20px;
+            border-radius: 25px;
+            font-size: 0.9rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+
+        .badge-featured {
+            background: #fbbf24;
+            color: #92400e;
+        }
+
+        .badge-out-of-stock {
+            background: #ef4444;
+            color: white;
+        }
+
+        .badge-low-stock {
+            background: #f59e0b;
+            color: white;
+        }
+
+        .thumbnails {
+            display: flex;
+            gap: 15px;
+            overflow-x: auto;
+            padding: 5px;
+        }
+
+        .thumbnail {
+            width: 80px;
+            height: 80px;
+            border-radius: 10px;
+            overflow: hidden;
+            cursor: pointer;
+            border: 3px solid transparent;
+            transition: all 0.3s;
+            flex-shrink: 0;
+        }
+
+        .thumbnail:hover {
+            border-color: var(--primary-blue);
+        }
+
+        .thumbnail.active {
+            border-color: var(--primary-blue);
+        }
+
+        .thumbnail img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        /* Product Info */
+        .product-info {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+        }
+
+        .product-category-badge {
+            display: inline-block;
+            background: linear-gradient(135deg, var(--light-blue), var(--primary-blue));
+            color: white;
+            padding: 8px 20px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            margin-bottom: 20px;
+        }
+
+        .product-title {
+            font-size: 2.5rem;
+            font-weight: 800;
+            color: var(--text-dark);
+            margin-bottom: 25px;
+            line-height: 1.2;
+        }
+
+        .product-price-section {
+            background: linear-gradient(135deg, #e0f2fe, #dbeafe);
+            padding: 25px;
+            border-radius: 15px;
+            margin-bottom: 30px;
+        }
+
+        .price-label {
+            color: var(--text-light);
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            margin-bottom: 5px;
+        }
+
+        .product-price-large {
+            font-size: 3rem;
+            font-weight: 900;
+            color: var(--primary-blue);
+            line-height: 1;
+        }
+
+        .stock-info {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            padding: 20px;
+            background: #f9fafb;
+            border-radius: 15px;
+            margin-bottom: 30px;
+        }
+
+        .stock-icon {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+        }
+
+        .stock-in {
+            background: #d1fae5;
+            color: #065f46;
+        }
+
+        .stock-out {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .stock-details h5 {
+            margin: 0;
+            font-weight: 700;
+            color: var(--text-dark);
+        }
+
+        .stock-details p {
+            margin: 0;
+            color: var(--text-light);
+            font-size: 0.9rem;
+        }
+
+        .quantity-selector {
+            margin-bottom: 25px;
+        }
+
+        .quantity-label {
+            font-weight: 700;
+            color: var(--text-dark);
+            margin-bottom: 15px;
+            display: block;
+        }
+
+        .quantity-controls {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            background: #f9fafb;
+            padding: 10px 20px;
+            border-radius: 15px;
+            width: fit-content;
+        }
+
+        .qty-btn {
+            width: 40px;
+            height: 40px;
+            border: none;
+            background: var(--primary-blue);
+            color: white;
+            border-radius: 10px;
+            font-size: 1.2rem;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .qty-btn:hover {
+            background: var(--dark-blue);
+        }
+
+        .qty-btn:disabled {
+            background: #d1d5db;
+            cursor: not-allowed;
+        }
+
+        .qty-input {
+            width: 60px;
+            text-align: center;
+            border: none;
+            background: white;
+            padding: 10px;
+            border-radius: 10px;
+            font-size: 1.1rem;
+            font-weight: 700;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .btn-action {
+            flex: 1;
+            padding: 18px;
+            border: none;
+            border-radius: 15px;
+            font-size: 1.1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .btn-add-to-cart {
+            background: linear-gradient(135deg, var(--primary-blue), var(--dark-blue));
+            color: white;
+            box-shadow: 0 10px 30px rgba(37, 99, 235, 0.4);
+        }
+
+        .btn-add-to-cart:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 15px 40px rgba(37, 99, 235, 0.5);
+        }
+
+        .btn-add-to-cart:disabled {
+            background: #9ca3af;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-buy-now {
+            background: white;
+            color: var(--primary-blue);
+            border: 3px solid var(--primary-blue);
+        }
+
+        .btn-buy-now:hover {
+            background: var(--primary-blue);
+            color: white;
+        }
+
+        .product-features {
+            border-top: 2px solid #e5e7eb;
+            padding-top: 30px;
+        }
+
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+        }
+
+        .feature-item {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .feature-icon {
+            width: 50px;
+            height: 50px;
+            background: linear-gradient(135deg, var(--accent-blue), var(--light-blue));
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 1.3rem;
+        }
+
+        .feature-text h6 {
+            margin: 0 0 5px 0;
+            font-weight: 700;
+            color: var(--text-dark);
+        }
+
+        .feature-text p {
+            margin: 0;
+            color: var(--text-light);
+            font-size: 0.9rem;
+        }
+
+        /* Product Description */
+        .product-description-section {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+            margin-top: 30px;
+        }
+
+        .section-title {
+            font-size: 1.8rem;
+            font-weight: 800;
+            color: var(--text-dark);
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .section-title i {
+            color: var(--primary-blue);
+        }
+
+        .description-content {
+            color: var(--text-dark);
+            line-height: 1.8;
+            font-size: 1rem;
+        }
+
+        /* Responsive */
+        @media (max-width: 992px) {
+            .product-images {
+                position: static;
+                margin-bottom: 30px;
+            }
+
+            .main-image-wrapper {
+                height: 400px;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .product-title {
+                font-size: 2rem;
+            }
+
+            .product-price-large {
+                font-size: 2.5rem;
+            }
+
+            .action-buttons {
+                flex-direction: column;
+            }
+
+            .features-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .main-image-wrapper {
+                height: 300px;
+            }
+        }
+    </style>
+{% endblock %}
+
+{% block body %}
+<div class="product-detail-page">
+    <div class="container">
+        <!-- Breadcrumb -->
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{{ path('app_home') }}">Home</a></li>
+                <li class="breadcrumb-item"><a href="{{ path('products_index') }}">Products</a></li>
+                <li class="breadcrumb-item"><a href="{{ path('category_show', {id: product.category.id}) }}">{{ product.category.name }}</a></li>
+                <li class="breadcrumb-item active">{{ product.name }}</li>
+            </ol>
+        </nav>
+
+        <div class="row">
+            <!-- Product Images -->
+            <div class="col-lg-6">
+                <div class="product-images">
+                    <div class="main-image-wrapper">
+                        {% if product.mainImage %}
+                            <img src="{{ product.mainImage }}" alt="{{ product.name }}" class="main-image" id="mainImage">
+                        {% else %}
+                            <i class="fas fa-music" style="font-size: 8rem; color: #d1d5db;"></i>
+                        {% endif %}
+
+                        <!-- Product Badges -->
+                        {% if product.featured %}
+                            <div class="product-badge-detail badge-featured">
+                                <i class="fas fa-star"></i> Featured
+                            </div>
+                        {% elseif not product.isInStock %}
+                            <div class="product-badge-detail badge-out-of-stock">
+                                <i class="fas fa-times-circle"></i> Out of Stock
+                            </div>
+                        {% elseif product.stock < 5 %}
+                            <div class="product-badge-detail badge-low-stock">
+                                <i class="fas fa-exclamation-triangle"></i> Low Stock
+                            </div>
+                        {% endif %}
+                    </div>
+
+                    <!-- Thumbnails -->
+                    {% if product.images|length > 1 %}
+                        <div class="thumbnails">
+                            {% for image in product.images %}
+                                <div class="thumbnail {% if loop.first %}active{% endif %}" onclick="changeMainImage('{{ image }}', this)">
+                                    <img src="{{ image }}" alt="{{ product.name }}">
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Product Info -->
+            <div class="col-lg-6">
+                <div class="product-info">
+                    <div class="product-category-badge">
+                        <i class="fas fa-tag"></i> {{ product.category.name }}
+                    </div>
+
+                    <h1 class="product-title">{{ product.name }}</h1>
+
+                    <!-- Price -->
+                    <div class="product-price-section">
+                        <div class="price-label">Price</div>
+                        <div class="product-price-large">{{ product.price }}MAD</div>
+                    </div>
+
+                    <!-- Stock Status -->
+                    <div class="stock-info">
+                        {% if product.isInStock %}
+                            <div class="stock-icon stock-in">
+                                <i class="fas fa-check"></i>
+                            </div>
+                            <div class="stock-details">
+                                <h5>In Stock</h5>
+                                <p>{{ product.stock }} units available</p>
+                            </div>
+                        {% else %}
+                            <div class="stock-icon stock-out">
+                                <i class="fas fa-times"></i>
+                            </div>
+                            <div class="stock-details">
+                                <h5>Out of Stock</h5>
+                                <p>This item is currently unavailable</p>
+                            </div>
+                        {% endif %}
+                    </div>
+
+                    {% if product.isInStock %}
+                        <!-- Quantity Selector -->
+                        <form id="addToCartForm" class="ajax-cart-form" action="{{ path('cart_add', {id: product.id}) }}" method="post">
+                <input type="hidden" name="_token" value="{{ csrf_token('store') }}">
+                            <div class="quantity-selector">
+                                <label class="quantity-label">Quantity</label>
+                                <div class="quantity-controls">
+                                    <button type="button" class="qty-btn" onclick="decreaseQuantity()">
+                                        <i class="fas fa-minus"></i>
+                                    </button>
+                                    <input type="number" name="quantity" id="quantity" value="1" min="1" max="{{ product.stock }}" class="qty-input" readonly>
+                                    <button type="button" class="qty-btn" onclick="increaseQuantity({{ product.stock }})">
+                                        <i class="fas fa-plus"></i>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Action Buttons -->
+                            <div class="action-buttons">
+                                <button type="submit" class="btn-action btn-add-to-cart">
+                                    <i class="fas fa-shopping-cart"></i> Add to Cart
+                                </button>
+                                <button type="button" class="btn-action btn-buy-now" onclick="buyNow()">
+                                    <i class="fas fa-bolt"></i> Buy Now
+                                </button>
+                            </div>
+                        </form>
+                    {% else %}
+                        <div class="alert alert-danger" style="border-radius: 15px;">
+                            <i class="fas fa-exclamation-circle"></i> This product is currently out of stock
+                        </div>
+                    {% endif %}
+
+                    <!-- Product Features -->
+                    <div class="product-features">
+                        <div class="features-grid">
+                            <div class="feature-item">
+                                <div class="feature-icon">
+                                    <i class="fas fa-shipping-fast"></i>
+                                </div>
+                                <div class="feature-text">
+                                    <h6>Free Shipping</h6>
+                                    <p>On orders over $50</p>
+                                </div>
+                            </div>
+
+                            <div class="feature-item">
+                                <div class="feature-icon">
+                                    <i class="fas fa-shield-alt"></i>
+                                </div>
+                                <div class="feature-text">
+                                    <h6>Secure Payment</h6>
+                                    <p>100% secure transaction</p>
+                                </div>
+                            </div>
+
+                            <div class="feature-item">
+                                <div class="feature-icon">
+                                    <i class="fas fa-undo"></i>
+                                </div>
+                                <div class="feature-text">
+                                    <h6>Easy Returns</h6>
+                                    <p>30-day return policy</p>
+                                </div>
+                            </div>
+
+                            <div class="feature-item">
+                                <div class="feature-icon">
+                                    <i class="fas fa-certificate"></i>
+                                </div>
+                                <div class="feature-text">
+                                    <h6>Warranty</h6>
+                                    <p>1-year manufacturer warranty</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Product Description -->
+        <div class="product-description-section">
+            <h2 class="section-title">
+                <i class="fas fa-info-circle"></i>
+                Product Description
+            </h2>
+            <div class="description-content">
+                {{ product.description|nl2br }}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block javascripts %}
+    {{ parent() }}
+    <script>
+        // Image gallery
+        function changeMainImage(imageUrl, thumbnail) {
+            document.getElementById('mainImage').src = imageUrl;
+
+            // Update active thumbnail
+            document.querySelectorAll('.thumbnail').forEach(thumb => {
+                thumb.classList.remove('active');
+            });
+            thumbnail.classList.add('active');
+        }
+
+        // Quantity controls
+        function increaseQuantity(maxStock) {
+            let qtyInput = document.getElementById('quantity');
+            let currentValue = parseInt(qtyInput.value);
+
+            if (currentValue < maxStock) {
+                qtyInput.value = currentValue + 1;
+            }
+        }
+
+        function decreaseQuantity() {
+            let qtyInput = document.getElementById('quantity');
+            let currentValue = parseInt(qtyInput.value);
+
+            if (currentValue > 1) {
+                qtyInput.value = currentValue - 1;
+            }
+        }
+
+        function buyNow() {
+            const form = document.getElementById('addToCartForm');
+            if (!form.reportValidity()) return;
+            const flag = document.createElement('input');
+            flag.type = 'hidden';
+            flag.name = 'buy_now';
+            flag.value = '1';
+            form.appendChild(flag);
+            form.submit();
+        }
+    </script>
+{% endblock %}

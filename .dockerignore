@@ -1,0 +1,14 @@
+.git
+.github
+.env.local*
+.env.*.local
+var
+vendor
+assets/vendor
+public/assets
+public/bundles
+public/uploads/products/*
+.phpunit.cache
+docs
+*.sql
+*.log

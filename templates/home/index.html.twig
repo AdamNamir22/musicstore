@@ -1,0 +1,519 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}MusicStore - Your Musical Marketplace{% endblock %}
+
+{% block stylesheets %}
+    {{ parent() }}
+    <style>
+        /* Hero Section */
+        .hero-section {
+            background: var(--primary-blue);
+            color: white;
+            padding: 100px 0;
+            overflow: hidden;
+            margin-top: 76px;
+        }
+
+        .hero-title {
+            font-size: 3.5rem;
+            font-weight: 700;
+            line-height: 1.2;
+            margin-bottom: 20px;
+        }
+
+        .hero-subtitle {
+            font-size: 1.3rem;
+            opacity: 0.9;
+            margin-bottom: 40px;
+            line-height: 1.6;
+        }
+
+        .hero-buttons .btn {
+            padding: 15px 30px;
+            font-weight: 600;
+            border-radius: 25px;
+            text-decoration: none;
+        }
+
+        .btn-outline-light {
+            border: 2px solid rgba(255,255,255,0.3);
+            color: white;
+        }
+
+        .btn-outline-light:hover {
+            background: rgba(255,255,255,0.1);
+            border-color: white;
+            color: white;
+        }
+
+        .hero-stats {
+            margin-top: 60px;
+        }
+
+        .stat-item {
+            background: rgba(255,255,255,0.1);
+            padding: 20px;
+            border-radius: 15px;
+            backdrop-filter: blur(10px);
+        }
+
+        .stat-number {
+            font-size: 2rem;
+            font-weight: 700;
+            margin: 0;
+            color: white;
+        }
+
+        .stat-label {
+            margin: 0;
+            opacity: 0.8;
+            font-size: 0.9rem;
+        }
+
+        /* Hero Image */
+        .hero-image {
+            position: relative;
+            height: 500px;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            margin-right: -15px;
+        }
+
+        .hero-photo {
+            width: 100%;
+            height: 500px;
+            object-fit: cover;
+            border-radius: 40px 0 0 40px;
+            animation: fadeInUp 1s ease;
+            box-shadow: -20px 0 60px rgba(0, 0, 0, 0.2);
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Section Headers */
+        .section-header {
+            margin-bottom: 50px;
+        }
+
+        .section-title {
+            font-size: 2.5rem;
+            font-weight: 600;
+            color: var(--text-dark);
+            margin-bottom: 15px;
+        }
+
+        .section-subtitle {
+            font-size: 1.1rem;
+            color: var(--text-light);
+            margin: 0;
+        }
+
+        /* Categories Section */
+        .categories-section {
+            padding: 80px 0;
+        }
+
+        /* Center the category cards row */
+        .categories-row {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 2rem;
+        }
+
+        .category-col {
+            flex: 0 0 auto;
+            width: calc(25% - 1.5rem);
+            margin-bottom: 2rem;
+        }
+
+        @media (max-width: 992px) {
+            .category-col {
+                width: calc(50% - 1rem);
+            }
+        }
+
+        @media (max-width: 576px) {
+            .category-col {
+                width: 100%;
+            }
+        }
+
+        .category-card {
+            display: block;
+            background: white;
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            transition: all 0.3s ease;
+            text-decoration: none;
+            color: inherit;
+            height: 300px;
+            position: relative;
+        }
+
+        .category-card:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 20px 40px rgba(37, 99, 235, 0.2);
+            color: inherit;
+            text-decoration: none;
+        }
+
+        .category-image {
+            height: 200px;
+            background: linear-gradient(135deg, var(--accent-blue), var(--primary-blue));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 5rem;
+            color: white;
+            position: relative;
+            transition: all 0.3s ease;
+        }
+
+        .category-card:hover .category-image {
+            background: linear-gradient(135deg, var(--primary-blue), var(--dark-blue));
+        }
+
+        .category-card:hover .category-image i {
+            transform: scale(1.1);
+            animation: bounce 0.6s ease;
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: scale(1.1); }
+            50% { transform: scale(1.2); }
+        }
+
+        .category-content {
+            padding: 20px;
+            text-align: center;
+        }
+
+        .category-name {
+            font-size: 1.3rem;
+            font-weight: 600;
+            margin-bottom: 10px;
+            text-transform: capitalize;
+        }
+
+        .category-count {
+            color: var(--text-light);
+            font-size: 0.95rem;
+            margin: 0;
+        }
+
+        .category-items-count {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            background: rgba(255,255,255,0.95);
+            color: var(--primary-blue);
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-weight: 700;
+            font-size: 0.85rem;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.15);
+        }
+
+        /* Features Section */
+        .features-section {
+            background: var(--soft-white);
+        }
+
+        .feature-item {
+            padding: 30px 20px;
+        }
+
+        .feature-icon {
+            width: 70px;
+            height: 70px;
+            background: var(--primary-blue);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 20px;
+            font-size: 1.8rem;
+            color: white;
+        }
+
+        .feature-item h5 {
+            font-weight: 600;
+            margin-bottom: 10px;
+            color: var(--text-dark);
+        }
+
+        .feature-item p {
+            color: var(--text-light);
+            margin: 0;
+        }
+
+        /* Product Cards */
+        .product-card {
+            border: none;
+            border-radius: 15px;
+            overflow: hidden;
+            transition: all 0.3s;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .product-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(37, 99, 235, 0.2);
+        }
+
+        .product-card .card-title {
+            font-weight: 600;
+            color: var(--text-dark);
+            margin-bottom: 5px;
+        }
+
+        /* Newsletter Section */
+        .newsletter-section {
+            background: var(--primary-blue);
+            color: white;
+        }
+
+        .newsletter-section h3 {
+            font-weight: 600;
+            margin-bottom: 10px;
+        }
+
+        .newsletter-form input {
+            border: none;
+            border-radius: 10px;
+            padding: 12px 15px;
+            font-size: 1rem;
+        }
+
+        .newsletter-form button {
+            border-radius: 10px;
+            font-weight: 600;
+            color: var(--primary-blue);
+            border: none;
+        }
+
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            .hero-section {
+                padding: 60px 0;
+            }
+
+            .hero-title {
+                font-size: 2.5rem;
+            }
+
+            .hero-subtitle {
+                font-size: 1.1rem;
+            }
+
+            .hero-image {
+                display: none;
+            }
+
+            .section-title {
+                font-size: 2rem;
+            }
+
+            .category-card {
+                height: 250px;
+            }
+
+            .category-image {
+                height: 150px;
+                font-size: 4rem;
+            }
+        }
+    </style>
+{% endblock %}
+
+{% block body %}
+{# Hero Section #}
+<section class="hero-section">
+    <div class="container">
+        <div class="row align-items-center">
+            <div class="col-lg-6">
+                <div class="hero-content">
+                    <h1 class="hero-title">Find your next instrument</h1>
+                    <p class="hero-subtitle">
+                        Browse instruments and studio gear, check stock and order for delivery across Morocco.
+                    </p>
+
+                    <div class="hero-buttons">
+                        <a href="{{ path('products_index') }}" class="btn btn-primary btn-lg me-3">Start Shopping</a>
+                        <a href="#categories" class="btn btn-outline-light btn-lg">Browse Categories</a>
+                    </div>
+
+                    {# Stats #}
+                    <div class="row mt-5 hero-stats">
+                        <div class="col-4 text-center">
+                            <div class="stat-item">
+                                <h3 class="stat-number">{{ categories|length }}</h3>
+                                <p class="stat-label">Categories</p>
+                            </div>
+                        </div>
+                        <div class="col-4 text-center">
+                            <div class="stat-item">
+                                <h3 class="stat-number">{{ featured_products|length }}</h3>
+                                <p class="stat-label">Featured</p>
+                            </div>
+                        </div>
+                        <div class="col-4 text-center">
+                            <div class="stat-item">
+                                <h3 class="stat-number">MAD</h3>
+                                <p class="stat-label">Currency</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-6">
+                <div class="hero-image">
+                    <img src="https://images.unsplash.com/photo-1510915228340-29c85a43dcfe?w=800&h=600&fit=crop" alt="Musical Products" class="hero-photo">
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+{# Categories Section #}
+<section class="categories-section py-5" id="categories">
+    <div class="container">
+        <div class="section-header text-center mb-5">
+            <h2 class="section-title">Shop by Category</h2>
+            <p class="section-subtitle">Explore instruments, microphones and recording equipment</p>
+        </div>
+
+        <div class="categories-row">
+            {% for category in categories %}
+                <div class="category-col">
+                    <a href="{{ path('category_show', {id: category.id}) }}" class="category-card">
+                        <div class="category-image">
+                           <i class="
+    {% if category.name == 'String' %}fas fa-guitar
+    {% elseif category.name == 'Brass' %}fas fa-volume-high
+    {% elseif category.name == 'Woodwind' %}fas fa-wind
+    {% elseif category.name == 'Percussion' %}fas fa-drum
+    {% elseif category.name == 'Keyboard' %}fas fa-keyboard
+    {% elseif category.name == 'Electronic' %}fas fa-broadcast-tower
+    {% elseif category.name == 'Vocal' %}fas fa-microphone-alt
+    {% else %}fas fa-music
+    {% endif %}
+"></i>
+                            <div class="category-items-count">{{ category.products|length }} Items</div>
+                        </div>
+                        <div class="category-content">
+                            <div class="category-name">{{ category.name }}</div>
+                            <div class="category-count">
+                                {% if category.products|length > 0 %}
+                                    {{ category.products|length }} items available
+                                {% else %}
+                                    Explore our collection
+                                {% endif %}
+                            </div>
+                        </div>
+                    </a>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+{# Features Section #}
+<section class="features-section py-5 bg-light">
+    <div class="container">
+        <div class="row">
+            <div class="col-lg-3 col-md-6 mb-4">
+                <div class="feature-item text-center">
+                    <div class="feature-icon">
+                        <i class="fas fa-shipping-fast"></i>
+                    </div>
+                    <h5>Local delivery</h5>
+                    <p>Free in Fes, 40 MAD elsewhere</p>
+                </div>
+            </div>
+            <div class="col-lg-3 col-md-6 mb-4">
+                <div class="feature-item text-center">
+                    <div class="feature-icon">
+                        <i class="fas fa-shield-alt"></i>
+                    </div>
+                    <h5>Cash on delivery</h5>
+                    <p>Pay when your order arrives</p>
+                </div>
+            </div>
+            <div class="col-lg-3 col-md-6 mb-4">
+                <div class="feature-item text-center">
+                    <div class="feature-icon">
+                        <i class="fas fa-headset"></i>
+                    </div>
+                    <h5>Order tracking</h5>
+                    <p>Check progress in My Orders</p>
+                </div>
+            </div>
+            <div class="col-lg-3 col-md-6 mb-4">
+                <div class="feature-item text-center">
+                    <div class="feature-icon">
+                        <i class="fas fa-undo"></i>
+                    </div>
+                    <h5>Order changes</h5>
+                    <p>Cancel before shipping</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+{# Featured Products Section #}
+{% if featured_products|length > 0 %}
+<section class="featured-section py-5">
+    <div class="container">
+        <div class="section-header text-center mb-5">
+            <h2 class="section-title">Featured Products</h2>
+            <p class="section-subtitle">Hand-picked products for you</p>
+        </div>
+
+        <div class="row">
+            {% for product in featured_products %}
+                <div class="col-lg-3 col-md-4 col-sm-6 mb-4">
+                    <div class="card product-card h-100">
+                        <div class="card-img-top bg-light d-flex align-items-center justify-content-center" style="height: 200px;">
+                            {% if product.mainImage %}
+                                <img src="{{ product.mainImage }}" alt="{{ product.name }}" style="max-width:100%;max-height:100%;object-fit:cover;">
+                            {% else %}
+                                <i class="fas fa-music fa-3x text-muted"></i>
+                            {% endif %}
+                        </div>
+                        <div class="card-body">
+                            <h6 class="card-title">{{ product.name }}</h6>
+                            <p class="text-muted small">{{ product.category.name }}</p>
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span class="h6 text-primary mb-0">{{ product.price|number_format(2) }} MAD</span>
+                                <a href="{{ path('product_show', {id: product.id}) }}" class="btn btn-sm btn-primary">View</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+
+        <div class="text-center mt-4">
+            <a href="{{ path('products_index') }}" class="btn btn-primary btn-lg">
+                View All Products <i class="fas fa-arrow-right ms-2"></i>
+            </a>
+        </div>
+    </div>
+</section>
+{% endif %}
+
+{% endblock %}

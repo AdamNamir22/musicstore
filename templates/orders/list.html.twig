@@ -1,0 +1,339 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}My Orders - MusicStore{% endblock %}
+
+{% block stylesheets %}
+    {{ parent() }}
+    <style>
+        .orders-container {
+            margin-top: 140px;
+            padding: 60px 0;
+            min-height: 70vh;
+        }
+
+        .page-header {
+            text-align: center;
+            margin-bottom: 50px;
+        }
+
+        .page-header h1 {
+            font-size: 2.5rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, var(--primary-blue), var(--dark-blue));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .filter-tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .filter-tab {
+            padding: 12px 24px;
+            border: 2px solid #e9ecef;
+            border-radius: 25px;
+            background: white;
+            color: #7F8C8D;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-decoration: none;
+        }
+
+        .filter-tab:hover {
+            border-color: var(--primary-blue);
+            color: var(--primary-blue);
+        }
+
+        .filter-tab.active {
+            background: linear-gradient(135deg, var(--primary-blue), var(--dark-blue));
+            color: white;
+            border-color: var(--primary-blue);
+        }
+
+        .order-card {
+            background: white;
+            border-radius: 20px;
+            padding: 25px;
+            margin-bottom: 20px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.08);
+            transition: transform 0.3s ease;
+        }
+
+        .order-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 30px rgba(0,0,0,0.12);
+        }
+
+        .order-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 20px;
+            border-bottom: 2px solid #f1f3f5;
+        }
+
+        .order-number {
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: var(--primary-blue);
+        }
+
+        .order-status {
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+
+        .status-pending { background: #fff3cd; color: #856404; }
+        .status-processing { background: #cfe2ff; color: #084298; }
+        .status-shipped { background: #e7e3fc; color: #5b21b6; }
+        .status-delivered { background: #d1f4e0; color: #0f5132; }
+        .status-cancelled { background: #f8d7da; color: #842029; }
+
+        .order-items {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+        }
+
+        .order-item-thumb {
+            width: 60px;
+            height: 60px;
+            border-radius: 10px;
+            object-fit: cover;
+            border: 2px solid #e9ecef;
+        }
+
+        .order-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .order-info {
+            display: flex;
+            gap: 30px;
+            flex-wrap: wrap;
+        }
+
+        .info-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: #7F8C8D;
+            font-size: 0.9rem;
+        }
+
+        .info-item i {
+            color: var(--primary-blue);
+        }
+
+        .order-total {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--primary-blue);
+        }
+
+        .empty-orders {
+            text-align: center;
+            padding: 80px 20px;
+        }
+
+        .empty-orders i {
+            font-size: 5rem;
+            color: #ddd;
+            margin-bottom: 20px;
+        }
+
+        @media (max-width: 768px) {
+            .order-header {
+                flex-direction: column;
+                gap: 10px;
+                align-items: flex-start;
+            }
+
+            .order-footer {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+        }
+    </style>
+{% endblock %}
+
+{% block body %}
+<div class="orders-container">
+    <div class="container">
+        <div class="page-header">
+            <h1>
+                <i class="fas fa-shopping-bag me-3"></i>
+                My Orders
+            </h1>
+            <p class="lead text-muted">Track and manage your orders</p>
+        </div>
+
+        <!-- Filter Tabs -->
+        <div class="filter-tabs">
+            <a href="{{ path('orders_list') }}" class="filter-tab {{ app.request.query.get('status') is null ? 'active' : '' }}">
+                All Orders
+            </a>
+            <a href="{{ path('orders_list', {status: 'pending'}) }}" class="filter-tab {{ app.request.query.get('status') == 'pending' ? 'active' : '' }}">
+                Pending
+            </a>
+            <a href="{{ path('orders_list', {status: 'processing'}) }}" class="filter-tab {{ app.request.query.get('status') == 'processing' ? 'active' : '' }}">
+                Processing
+            </a>
+            <a href="{{ path('orders_list', {status: 'shipped'}) }}" class="filter-tab {{ app.request.query.get('status') == 'shipped' ? 'active' : '' }}">
+                Shipped
+            </a>
+            <a href="{{ path('orders_list', {status: 'delivered'}) }}" class="filter-tab {{ app.request.query.get('status') == 'delivered' ? 'active' : '' }}">
+                Delivered
+            </a>
+            <a href="{{ path('orders_list', {status: 'cancelled'}) }}" class="filter-tab {{ app.request.query.get('status') == 'cancelled' ? 'active' : '' }}">
+                Cancelled
+            </a>
+        </div>
+
+        <!-- Orders List -->
+        {% if orders|length > 0 %}
+            {% for order in orders %}
+            <div class="order-card">
+                <div class="order-header">
+                    <div class="order-number">
+                        <i class="fas fa-receipt me-2"></i>
+                        Order {{ order.orderNumber }}
+                    </div>
+                    <span class="order-status status-{{ order.status }}">
+                        {{ order.statusLabel }}
+                    </span>
+                </div>
+
+                <div class="order-items">
+                    {% for item in order.orderItems|slice(0, 5) %}
+                        <img src="{{ item.product.mainImageUrl }}"
+                             alt="{{ item.product.name }}"
+                             class="order-item-thumb"
+                             title="{{ item.product.name }}">
+                    {% endfor %}
+                    {% if order.orderItems|length > 5 %}
+                        <div class="order-item-thumb d-flex align-items-center justify-content-center"
+                             style="background: #f8f9fa; font-weight: 600; color: #7F8C8D;">
+                            +{{ order.orderItems|length - 5 }}
+                        </div>
+                    {% endif %}
+                </div>
+
+                <div class="order-footer">
+                    <div class="order-info">
+                        <div class="info-item">
+                            <i class="fas fa-calendar"></i>
+                            {{ order.createdAt|date('M d, Y') }}
+                        </div>
+                        <div class="info-item">
+                            <i class="fas fa-box"></i>
+                            {{ order.orderItems|length }} item(s)
+                        </div>
+                        <div class="info-item">
+                            <i class="fas fa-credit-card"></i>
+                            {% if order.paymentMethod == 'cash_on_delivery' %}
+                                Cash on Delivery
+                            {% elseif order.paymentMethod == 'credit_card' %}
+                                Credit Card
+                            {% else %}
+                                {{ order.paymentMethod|replace({'_': ' '})|title }}
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="order-total">
+                            {{ order.totalAmount|number_format(2, '.', ',') }} MAD
+                        </div>
+                        <a href="{{ path('order_show', {id: order.id}) }}" class="btn btn-primary">
+                            View Details
+                            <i class="fas fa-arrow-right ms-2"></i>
+                        </a>
+
+                        {% if order.status in ['pending', 'processing'] %}
+                            <button type="button"
+                                    class="btn btn-outline-danger"
+                                    onclick="confirmCancel({{ order.id }}, '{{ order.orderNumber }}')">
+                                <i class="fas fa-times"></i> Cancel
+                            </button>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        {% else %}
+            <div class="order-card">
+                <div class="empty-orders">
+                    <i class="fas fa-shopping-bag"></i>
+
+                    {% set status_filter = app.request.query.get('status') %}
+
+                    {% if status_filter %}
+                        <h2 class="text-muted">No {{ status_filter|title }} Orders</h2>
+                        <p class="text-muted mb-0">
+                            You don't have any orders with status "{{ status_filter|title }}" yet.
+                        </p>
+                    {% else %}
+                        <h2 class="text-muted">No Orders Yet</h2>
+                        <p class="text-muted mb-0">
+                            You haven't placed any orders yet.
+                        </p>
+                    {% endif %}
+                </div>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Cancel Order Modal -->
+<div class="modal fade" id="cancelModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title">
+                    <i class="fas fa-exclamation-triangle me-2"></i>
+                    Cancel Order
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p class="mb-0">Are you sure you want to cancel order <strong id="orderNumber"></strong>?</p>
+                <p class="text-muted small mb-0 mt-2">Items will be returned to stock.</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">No, Keep Order</button>
+                <form id="cancelForm" method="POST" style="display: inline;">
+                <input type="hidden" name="_token" value="{{ csrf_token('store') }}">
+                    <button type="submit" class="btn btn-danger">
+                        <i class="fas fa-times me-1"></i> Yes, Cancel Order
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function confirmCancel(orderId, orderNumber) {
+        document.getElementById('orderNumber').textContent = orderNumber;
+        document.getElementById('cancelForm').action = '{{ path('order_cancel', {id: '__ID__'}) }}'.replace('__ID__', orderId);
+
+        const modal = new bootstrap.Modal(document.getElementById('cancelModal'));
+        modal.show();
+    }
+</script>
+{% endblock %}

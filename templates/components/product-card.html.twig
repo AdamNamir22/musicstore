@@ -1,0 +1,68 @@
+<div class="product-card-horizontal">
+    <div class="product-image-wrapper">
+        {% if product.mainImage %}
+            <img src="{{ product.mainImage }}" alt="{{ product.name }}" class="product-image">
+        {% else %}
+            <i class="fas fa-music fa-4x text-muted"></i>
+        {% endif %}
+
+        {% if product.featured and product.isInStock %}
+            <span class="product-badge badge-featured">
+                <i class="fas fa-star"></i> Featured
+            </span>
+        {% elseif not product.isInStock %}
+            <span class="product-badge badge-out-of-stock">
+                <i class="fas fa-times-circle"></i> Out of Stock
+            </span>
+        {% elseif product.stock < 5 %}
+            <span class="product-badge badge-low-stock">
+                <i class="fas fa-exclamation-triangle"></i> Low Stock
+            </span>
+        {% endif %}
+    </div>
+
+    <div class="product-content">
+        <div class="product-category">{{ product.category.name }}</div>
+        <h3 class="product-name">{{ product.name }}</h3>
+        <p class="product-description">{{ product.description }}</p>
+
+        <div class="product-meta">
+            <div class="meta-item">
+                <i class="fas fa-box"></i>
+                {% if product.isInStock %}
+                    <span style="color: #10b981;">{{ product.stock }} in stock</span>
+                {% else %}
+                    <span style="color: #ef4444;">Out of stock</span>
+                {% endif %}
+            </div>
+            {% if product.featured and product.isInStock %}
+                <div class="meta-item">
+                    <i class="fas fa-star"></i>
+                    <span>Featured Product</span>
+                </div>
+            {% endif %}
+        </div>
+
+        <div class="product-footer">
+            <div class="product-price">{{ product.price|number_format(2) }} MAD</div>
+            <div class="product-actions">
+                <a href="{{ path('product_show', {id: product.id}) }}" class="btn-product btn-view">
+                    <i class="fas fa-eye"></i> View Details
+                </a>
+                {% if product.isInStock %}
+                    <form action="{{ path('cart_add', {id: product.id}) }}" method="post" class="ajax-cart-form" style="display: inline;">
+                        <input type="hidden" name="_token" value="{{ csrf_token('store') }}">
+                        <input type="hidden" name="quantity" value="1">
+                        <button type="submit" class="btn-product btn-add-cart">
+                            <i class="fas fa-shopping-cart"></i> Add to Cart
+                        </button>
+                    </form>
+                {% else %}
+                    <button class="btn-product btn-add-cart" disabled>
+                        <i class="fas fa-ban"></i> Out of Stock
+                    </button>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>

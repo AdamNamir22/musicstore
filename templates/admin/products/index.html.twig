@@ -1,0 +1,343 @@
+{% extends 'admin/admin_base.html.twig' %}
+
+{% block title %}Products Management{% endblock %}
+{% block page_heading %}Products Management{% endblock %}
+
+{% block body %}
+<div class="page-header">
+    <div class="d-flex justify-content-between align-items-center">
+        <div>
+            <h2 class="page-title">Products Management</h2>
+            <p class="page-description">Manage your musical instruments inventory</p>
+        </div>
+        <a href="{{ path('admin_product_new') }}" class="btn btn-primary-custom">
+            <i class="fas fa-plus-circle me-2"></i> Add New Product
+        </a>
+    </div>
+</div>
+
+<!-- Filters Section -->
+<div class="admin-card mb-4">
+    <form method="GET" action="{{ path('admin_products') }}" id="filterForm">
+        <div class="row g-3">
+            <!-- Search Bar -->
+            <div class="col-lg-4">
+                <label class="form-label">Search Products</label>
+                <div class="input-group">
+                    <span class="input-group-text">
+                        <i class="fas fa-search"></i>
+                    </span>
+                    <input type="text"
+                           name="search"
+                           class="form-control"
+                           placeholder="Search by name or description..."
+                           value="{{ search_query }}">
+                </div>
+            </div>
+
+            <!-- Category Filter -->
+            <div class="col-lg-3">
+                <label class="form-label">Category</label>
+                <select name="category" class="form-select" onchange="document.getElementById('filterForm').submit()">
+                    <option value="">All Categories</option>
+                    {% for category in categories %}
+                        <option value="{{ category.id }}" {{ current_category == category.id ? 'selected' : '' }}>
+                            {{ category.name }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <!-- Stock Status Filter -->
+            <div class="col-lg-2">
+                <label class="form-label">Stock Status</label>
+                <select name="stock" class="form-select" onchange="document.getElementById('filterForm').submit()">
+                    <option value="">All Stock</option>
+                    <option value="in_stock" {{ current_stock_filter == 'in_stock' ? 'selected' : '' }}>In Stock</option>
+                    <option value="out_of_stock" {{ current_stock_filter == 'out_of_stock' ? 'selected' : '' }}>Out of Stock</option>
+                    <option value="low_stock" {{ current_stock_filter == 'low_stock' ? 'selected' : '' }}>Low Stock</option>
+                </select>
+            </div>
+
+            <!-- Sort By -->
+            <div class="col-lg-2">
+                <label class="form-label">Sort By</label>
+                <select name="sort" class="form-select" onchange="document.getElementById('filterForm').submit()">
+                    <option value="newest" {{ current_sort == 'newest' ? 'selected' : '' }}>Newest First</option>
+                    <option value="name_asc" {{ current_sort == 'name_asc' ? 'selected' : '' }}>Name (A-Z)</option>
+                    <option value="name_desc" {{ current_sort == 'name_desc' ? 'selected' : '' }}>Name (Z-A)</option>
+                    <option value="price_low" {{ current_sort == 'price_low' ? 'selected' : '' }}>Price (Low to High)</option>
+                    <option value="price_high" {{ current_sort == 'price_high' ? 'selected' : '' }}>Price (High to Low)</option>
+                    <option value="stock_low" {{ current_sort == 'stock_low' ? 'selected' : '' }}>Stock (Low to High)</option>
+                    <option value="stock_high" {{ current_sort == 'stock_high' ? 'selected' : '' }}>Stock (High to Low)</option>
+                </select>
+            </div>
+
+            <!-- Search Button -->
+            <div class="col-lg-1 d-flex align-items-end">
+                <button type="submit" class="btn btn-primary-custom w-100">
+                    <i class="fas fa-filter"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Active Filters Display -->
+        {% if search_query or current_category or current_stock_filter %}
+        <div class="mt-3">
+            <span class="text-muted me-2">Active Filters:</span>
+            {% if search_query %}
+                <span class="badge bg-primary me-2">
+                    Search: "{{ search_query }}"
+                    <a href="{{ path('admin_products', {category: current_category, stock: current_stock_filter, sort: current_sort}) }}"
+                       class="text-white ms-1" style="text-decoration: none;">×</a>
+                </span>
+            {% endif %}
+            {% if current_category %}
+                <span class="badge bg-info me-2">
+                    Category Filter
+                    <a href="{{ path('admin_products', {search: search_query, stock: current_stock_filter, sort: current_sort}) }}"
+                       class="text-white ms-1" style="text-decoration: none;">×</a>
+                </span>
+            {% endif %}
+            {% if current_stock_filter %}
+                <span class="badge bg-warning me-2">
+                    Stock: {{ current_stock_filter|replace({'_': ' '})|title }}
+                    <a href="{{ path('admin_products', {search: search_query, category: current_category, sort: current_sort}) }}"
+                       class="text-white ms-1" style="text-decoration: none;">×</a>
+                </span>
+            {% endif %}
+            <a href="{{ path('admin_products') }}" class="btn btn-sm btn-outline-secondary">
+                <i class="fas fa-times me-1"></i> Clear All
+            </a>
+        </div>
+        {% endif %}
+    </form>
+</div>
+
+<!-- Products Table -->
+<div class="admin-card">
+    <div class="card-header-custom">
+        <h3 class="card-title">
+            <i class="fas fa-guitar me-2"></i>
+            Products List
+            <span class="badge bg-primary ms-2">{{ products|length }} items</span>
+        </h3>
+    </div>
+
+    {% if products|length > 0 %}
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead>
+                <tr>
+                    <th style="width: 80px;">Image</th>
+                    <th>Product Name</th>
+                    <th>Category</th>
+                    <th>Price</th>
+                    <th>Stock</th>
+                    <th>Status</th>
+                    <th>Featured</th>
+                    <th style="width: 150px;">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for product in products %}
+                <tr>
+                    <td>
+                        <img src="{{ product.mainImageUrl }}"
+     alt="{{ product.name }}"
+     class="product-thumbnail"
+     onerror="this.style.display='none'">
+                    </td>
+                    <td>
+                        <div class="fw-semibold">{{ product.name }}</div>
+                        <small class="text-muted">{{ product.description|length > 50 ? product.description[:50] ~ '...' : product.description }}</small>
+                    </td>
+                    <td>
+                        <span class="badge bg-light text-dark">
+                            <i class="fas fa-tag me-1"></i>
+                            {{ product.category.name }}
+                        </span>
+                    </td>
+                    <td>
+                        <strong class="text-primary">{{ product.price|number_format(2, '.', ',') }} MAD</strong>
+                    </td>
+                   <td>
+    <strong class="text-primary">
+        {{ product.stock }}
+    </strong>
+</td>
+                    <td>
+                        {% if product.stock > 10 %}
+                            <span class="badge bg-success">
+                                <i class="fas fa-check-circle me-1"></i> In Stock
+                            </span>
+                        {% elseif product.stock > 0 %}
+                            <span class="badge bg-warning">
+                                <i class="fas fa-exclamation-triangle me-1"></i> Low Stock
+                            </span>
+                        {% else %}
+                            <span class="badge bg-danger">
+                                <i class="fas fa-times-circle me-1"></i> Out of Stock
+                            </span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if product.featured %}
+                            <span class="badge bg-primary">
+                                <i class="fas fa-star me-1"></i> Featured
+                            </span>
+                        {% else %}
+                            <span class="badge bg-secondary">Regular</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <div class="btn-group" role="group">
+                            <a href="{{ path('admin_product_edit', {id: product.id}) }}"
+                               class="btn btn-sm btn-outline-primary"
+                               title="Edit">
+                                <i class="fas fa-edit"></i>
+                            </a>
+                            <button type="button"
+                                    class="btn btn-sm btn-outline-danger"
+                                    onclick="confirmDelete({{ product.id }}, '{{ product.name|e('js') }}')"
+                                    title="Delete">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="text-center py-5">
+        <i class="fas fa-inbox fa-4x text-muted mb-3"></i>
+        <h4 class="text-muted">No Products Found</h4>
+        <p class="text-muted mb-4">
+            {% if search_query or current_category or current_stock_filter %}
+                No products match your current filters.
+            {% else %}
+                Start by adding your first product!
+            {% endif %}
+        </p>
+        <a href="{{ path('admin_product_new') }}" class="btn btn-primary-custom">
+            <i class="fas fa-plus-circle me-2"></i> Add Your First Product
+        </a>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Delete Confirmation Modal -->
+<div class="modal fade" id="deleteModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title">
+                    <i class="fas fa-exclamation-triangle me-2"></i>
+                    Confirm Deletion
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p class="mb-0">Are you sure you want to delete <strong id="productName"></strong>?</p>
+                <p class="text-muted small mb-0 mt-2">This action cannot be undone.</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <form id="deleteForm" method="POST" style="display: inline;">
+                <input type="hidden" name="_token" value="{{ csrf_token('store') }}">
+                    <button type="submit" class="btn btn-danger">
+                        <i class="fas fa-trash me-1"></i> Delete Product
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .product-thumbnail {
+        width: 60px;
+        height: 60px;
+        object-fit: cover;
+        border-radius: 10px;
+        border: 2px solid #f1f3f5;
+    }
+
+    .table thead th {
+        background: #f8f9fa;
+        color: #2C3E50;
+        font-weight: 600;
+        font-size: 13px;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        border: none;
+        padding: 15px;
+    }
+
+    .table tbody tr {
+    border-bottom: 1px solid #f1f3f5;
+    transition: background-color 0.2s ease;
+}
+
+.table tbody tr:hover {
+    background: #f8f9fa;
+}
+
+    .table tbody td {
+        padding: 15px;
+        vertical-align: middle;
+    }
+
+    .input-group-text {
+        background: #f8f9fa;
+        border: 1px solid #dee2e6;
+        color: #6c757d;
+    }
+
+    .form-label {
+        font-weight: 600;
+        font-size: 13px;
+        color: #2C3E50;
+        margin-bottom: 8px;
+    }
+
+    .btn-group .btn {
+        border-radius: 8px !important;
+        margin: 0 2px;
+    }
+
+    .badge {
+        font-weight: 500;
+        padding: 6px 12px;
+        border-radius: 6px;
+    }
+
+    @media (max-width: 768px) {
+        .product-thumbnail {
+            width: 50px;
+            height: 50px;
+        }
+
+        .table {
+            font-size: 14px;
+        }
+
+        .btn-group .btn {
+            padding: 4px 8px;
+            font-size: 12px;
+        }
+    }
+</style>
+
+<script>
+    function confirmDelete(productId, productName) {
+        document.getElementById('productName').textContent = productName;
+        document.getElementById('deleteForm').action = '{{ path('admin_product_delete', {id: '__ID__'}) }}'.replace('__ID__', productId);
+
+        const modal = new bootstrap.Modal(document.getElementById('deleteModal'));
+        modal.show();
+    }
+</script>
+{% endblock %}

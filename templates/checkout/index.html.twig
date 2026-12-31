@@ -1,0 +1,701 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Checkout - MusicStore{% endblock %}
+
+{% block stylesheets %}
+    {{ parent() }}
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+        .checkout-container {
+            margin-top: 140px;
+            padding: 60px 0;
+            min-height: 80vh;
+        }
+
+        .checkout-card {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.08);
+            margin-bottom: 30px;
+        }
+
+        .section-title {
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: #2C3E50;
+            margin-bottom: 25px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .section-title i {
+            color: var(--primary-blue);
+        }
+
+        .form-label {
+            font-weight: 600;
+            color: #2C3E50;
+            margin-bottom: 8px;
+        }
+
+        .form-control, .form-select {
+            border-radius: 10px;
+            border: 2px solid #e9ecef;
+            padding: 12px 16px;
+            transition: all 0.3s ease;
+        }
+
+        .form-control:focus, .form-select:focus {
+            border-color: var(--primary-blue);
+            box-shadow: 0 0 0 0.2rem rgba(37, 99, 235, 0.15);
+        }
+
+        .form-control:disabled, .form-select:disabled {
+            background-color: #f8f9fa;
+            opacity: 0.7;
+        }
+
+        #map {
+            height: 300px;
+            border-radius: 15px;
+            margin-top: 15px;
+            border: 2px solid #e9ecef;
+        }
+
+        .gps-badge {
+            display: inline-block;
+            background: linear-gradient(135deg, #10b981, #059669);
+            color: white;
+            padding: 4px 12px;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            margin-left: 10px;
+        }
+
+        .payment-option {
+            border: 2px solid #e9ecef;
+            border-radius: 15px;
+            padding: 20px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-bottom: 15px;
+            position: relative;
+        }
+
+        .payment-option:hover {
+            border-color: var(--primary-blue);
+            background: #f8f9fa;
+        }
+
+        .payment-option.disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            background: #f8f9fa;
+        }
+
+        .payment-option.disabled:hover {
+            border-color: #e9ecef;
+        }
+
+        .payment-option input[type="radio"] {
+            display: none;
+        }
+
+        .payment-option input[type="radio"]:checked + .payment-content {
+            border-left: 4px solid var(--primary-blue);
+        }
+
+        .payment-option input[type="radio"]:checked ~ .payment-icon {
+            background: var(--primary-blue);
+            color: white;
+        }
+
+        .payment-content {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            padding-left: 15px;
+            border-left: 4px solid transparent;
+            transition: all 0.3s ease;
+        }
+
+        .payment-icon {
+            width: 50px;
+            height: 50px;
+            border-radius: 10px;
+            background: #f8f9fa;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            color: #7F8C8D;
+            transition: all 0.3s ease;
+        }
+
+        .payment-details h5 {
+            margin: 0;
+            font-size: 1rem;
+            font-weight: 600;
+            color: #2C3E50;
+        }
+
+        .payment-details p {
+            margin: 5px 0 0 0;
+            font-size: 0.85rem;
+            color: #7F8C8D;
+        }
+
+        .coming-soon-badge {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            background: #ffc107;
+            color: #000;
+            padding: 4px 12px;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            font-weight: 700;
+        }
+
+        /* Order Summary */
+        .order-summary {
+            position: sticky;
+            top: 160px;
+        }
+
+        .order-item {
+            display: flex;
+            gap: 15px;
+            padding: 15px 0;
+            border-bottom: 1px solid #f1f3f5;
+        }
+
+        .order-item:last-child {
+            border-bottom: none;
+        }
+
+        .order-item-image {
+            width: 70px;
+            height: 70px;
+            border-radius: 10px;
+            object-fit: cover;
+        }
+
+        .order-item-details {
+            flex: 1;
+        }
+
+        .order-item-name {
+            font-weight: 600;
+            color: #2C3E50;
+            margin-bottom: 5px;
+        }
+
+        .order-item-quantity {
+            font-size: 0.9rem;
+            color: #7F8C8D;
+        }
+
+        .order-item-price {
+            font-weight: 700;
+            color: var(--primary-blue);
+            text-align: right;
+        }
+
+        .summary-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 12px 0;
+            border-bottom: 1px solid #f1f3f5;
+        }
+
+        .summary-row.total {
+            border-top: 2px solid var(--primary-blue);
+            border-bottom: none;
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: var(--primary-blue);
+            padding-top: 20px;
+            margin-top: 10px;
+        }
+
+        .free-shipping-badge {
+            display: inline-block;
+            background: linear-gradient(135deg, #10b981, #059669);
+            color: white;
+            padding: 4px 12px;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        .btn-place-order {
+            background: linear-gradient(135deg, #10b981, #059669);
+            color: white;
+            border: none;
+            padding: 15px;
+            font-size: 1.1rem;
+            font-weight: 700;
+            border-radius: 12px;
+            width: 100%;
+            transition: all 0.3s ease;
+        }
+
+        .btn-place-order:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(16, 185, 129, 0.3);
+        }
+
+        @media (max-width: 992px) {
+            .order-summary {
+                position: static;
+                margin-top: 30px;
+            }
+        }
+    </style>
+{% endblock %}
+
+{% block body %}
+<div class="checkout-container">
+    <div class="container">
+        <div class="text-center mb-5">
+            <h1 class="display-4 fw-bold">Checkout</h1>
+            <p class="lead text-muted">Complete your order in a few simple steps</p>
+        </div>
+
+        <form method="POST" action="{{ path('checkout_place_order') }}" id="checkoutForm">
+                <input type="hidden" name="_token" value="{{ csrf_token('store') }}">
+            <div class="row">
+                <!-- Left Column: Checkout Form -->
+                <div class="col-lg-7">
+                    <!-- Shipping Information -->
+                    <div class="checkout-card">
+                        <h3 class="section-title">
+                            <i class="fas fa-shipping-fast"></i>
+                            Shipping Information
+                        </h3>
+
+                        <!-- GPS Location Picker -->
+                        <div class="mb-4">
+                            <label class="form-label">
+                                <i class="fas fa-map-marker-alt text-primary me-2"></i>
+                                Pick Your Location (Optional)
+                            </label>
+                            <button type="button"
+                                    class="btn btn-outline-primary btn-sm ms-2"
+                                    onclick="getCurrentLocation()">
+                                <i class="fas fa-crosshairs me-1"></i>
+                                Use My Location
+                            </button>
+                            <span class="gps-badge" id="gpsActiveBadge" style="display: none;">
+                                <i class="fas fa-check me-1"></i> GPS Active
+                            </span>
+                            <div id="map"></div>
+                            <input type="hidden" id="latitude" name="latitude">
+                            <input type="hidden" id="longitude" name="longitude">
+                            <small class="text-muted d-block mt-2">
+                                📍 Selecting a point sends coordinates to OpenStreetMap for address lookup. You can also enter your address manually.
+                            </small>
+                        </div>
+
+                        <div class="alert alert-info" id="manualEntryAlert" style="display: none;">
+                            <i class="fas fa-info-circle me-2"></i>
+                            <strong>Manual Entry Mode:</strong> Fill in your address details below.
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="shipping_name" class="form-label">
+                                    Full Name <span class="text-danger">*</span>
+                                </label>
+                                <input type="text"
+                                       class="form-control"
+                                       id="shipping_name"
+                                       name="shipping_name"
+                                       value="{{ user.fullName }}"
+                                       required>
+                            </div>
+
+                            <div class="col-md-6 mb-3">
+                                <label for="shipping_phone" class="form-label">
+                                    Phone Number <span class="text-danger">*</span>
+                                </label>
+                                <input type="tel"
+                                       class="form-control"
+                                       id="shipping_phone"
+                                       name="shipping_phone"
+                                       placeholder="+212 XXX XXX XXX"
+                                       required>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="shipping_address" class="form-label">
+                                Street Address <span class="text-danger" id="address-required">*</span>
+                            </label>
+                            <input type="text"
+                                   class="form-control"
+                                   id="shipping_address"
+                                   name="shipping_address" maxlength="500" required
+                                   placeholder="123 Main Street, Apartment 4B">
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+    <label for="shipping_city" class="form-label">
+        City <span class="text-danger">*</span>
+    </label>
+    <select class="form-select"
+            id="shipping_city"
+            name="shipping_city" required>
+        <option value="">Select a city...</option>
+        <option value="Fes">Fes (Free Shipping ✓)</option>
+        <option value="Casablanca">Casablanca</option>
+        <option value="Rabat">Rabat</option>
+        <option value="Marrakech">Marrakech</option>
+        <option value="Tangier">Tangier</option>
+        <option value="Agadir">Agadir</option>
+        <option value="Meknes">Meknes</option>
+        <option value="Oujda">Oujda</option>
+        <option value="Kenitra">Kenitra</option>
+        <option value="Tetouan">Tetouan</option>
+        <option value="Safi">Safi</option>
+        <option value="Temara">Temara</option>
+        <option value="Mohammedia">Mohammedia</option>
+        <option value="Khouribga">Khouribga</option>
+        <option value="Beni Mellal">Beni Mellal</option>
+        <option value="El Jadida">El Jadida</option>
+        <option value="Taza">Taza</option>
+        <option value="Nador">Nador</option>
+        <option value="Settat">Settat</option>
+        <option value="Larache">Larache</option>
+    </select>
+    <small class="text-muted">
+        <i class="fas fa-gift me-1"></i>
+        Free shipping for Fes!
+    </small>
+</div>
+
+                            <div class="col-md-6 mb-3">
+                                <label for="shipping_zip" class="form-label">
+                                    Zip Code
+                                </label>
+                                <input type="text"
+                                       class="form-control"
+                                       id="shipping_zip"
+                                       name="shipping_zip"
+                                       placeholder="30000">
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="shipping_country" class="form-label">
+                                Country <span class="text-danger">*</span>
+                            </label>
+                            <input type="text"
+                                   class="form-control"
+                                   id="shipping_country"
+                                   name="shipping_country"
+                                   value="Morocco"
+                                   readonly>
+                        </div>
+                    </div>
+
+                    <!-- Payment Method -->
+                    <div class="checkout-card">
+                        <h3 class="section-title">
+                            <i class="fas fa-credit-card"></i>
+                            Payment Method
+                        </h3>
+
+                        <label class="payment-option" onclick="selectPayment('cash_on_delivery', this)">
+                            <input type="radio" name="payment_method" value="cash_on_delivery" id="payment_cod" checked>
+                            <div class="payment-content">
+                                <div class="payment-icon">
+                                    <i class="fas fa-money-bill-wave"></i>
+                                </div>
+                                <div class="payment-details">
+                                    <h5>Cash on Delivery</h5>
+                                    <p>Pay when you receive your order</p>
+                                </div>
+                            </div>
+                        </label>
+
+                        <label class="payment-option disabled" onclick="showComingSoon()">
+                            <span class="coming-soon-badge">COMING SOON</span>
+                            <input type="radio" name="payment_method" value="credit_card" disabled>
+                            <div class="payment-content">
+                                <div class="payment-icon">
+                                    <i class="fas fa-credit-card"></i>
+                                </div>
+                                <div class="payment-details">
+                                    <h5>Credit Card</h5>
+                                    <p>Secure payment via credit/debit card</p>
+                                </div>
+                            </div>
+                        </label>
+
+                        <label class="payment-option disabled" onclick="showComingSoon()">
+                            <span class="coming-soon-badge">COMING SOON</span>
+                            <input type="radio" name="payment_method" value="bank_transfer" disabled>
+                            <div class="payment-content">
+                                <div class="payment-icon">
+                                    <i class="fas fa-university"></i>
+                                </div>
+                                <div class="payment-details">
+                                    <h5>Bank Transfer</h5>
+                                    <p>Direct bank transfer</p>
+                                </div>
+                            </div>
+                        </label>
+                    </div>
+
+                    <!-- Additional Notes -->
+                    <div class="checkout-card">
+                        <h3 class="section-title">
+                            <i class="fas fa-comment"></i>
+                            Order Notes (Optional)
+                        </h3>
+                        <textarea class="form-control"
+                                  id="notes"
+                                  name="notes"
+                                  rows="3"
+                                  placeholder="Any special instructions for delivery?"></textarea>
+                    </div>
+                </div>
+
+                <!-- Right Column: Order Summary -->
+                <div class="col-lg-5">
+                    <div class="order-summary">
+                        <div class="checkout-card">
+                            <h3 class="section-title">
+                                <i class="fas fa-receipt"></i>
+                                Order Summary
+                            </h3>
+
+                            <div class="order-items">
+                                {% for item in cart_items %}
+                                <div class="order-item">
+                                    <img src="{{ item.product.mainImageUrl }}"
+                                         alt="{{ item.product.name }}"
+                                         class="order-item-image">
+                                    <div class="order-item-details">
+                                        <div class="order-item-name">{{ item.product.name }}</div>
+                                        <div class="order-item-quantity">Quantity: {{ item.quantity }}</div>
+                                    </div>
+                                    <div class="order-item-price">
+                                        {{ (item.product.price * item.quantity)|number_format(2, '.', ',') }} MAD
+                                    </div>
+                                </div>
+                                {% endfor %}
+                            </div>
+
+                            <div class="mt-4">
+                                <div class="summary-row">
+                                    <span>Subtotal:</span>
+                                    <strong>{{ total|number_format(2, '.', ',') }} MAD</strong>
+                                </div>
+                                <div class="summary-row" id="shippingRow">
+                                    <span>Shipping:</span>
+                                    <strong id="shippingFee">40.00 MAD</strong>
+                                </div>
+                                <div class="summary-row total">
+                                    <span>Total:</span>
+                                    <strong id="totalAmount">{{ (total + 40)|number_format(2, '.', ',') }} MAD</strong>
+                                </div>
+                            </div>
+
+                            <button type="submit" class="btn-place-order mt-4">
+                                <i class="fas fa-check-circle me-2"></i>
+                                Place Order
+                            </button>
+
+                            <div class="text-center mt-3">
+                                <small class="text-muted">
+                                    <i class="fas fa-lock me-1"></i>
+                                    Secure checkout
+                                </small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block javascripts %}
+    {{ parent() }}
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        const subtotal = {{ total }};
+        const SHIPPING_FEE = 40;
+        let map, marker;
+        if (window.L) {
+
+        // Initialize map
+        map = L.map('map').setView([34.0331, -5.0003], 13); // Fes coordinates
+
+
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '© OpenStreetMap contributors'
+        }).addTo(map);
+
+        map.on('click', function(e) {
+            setLocation(e.latlng.lat, e.latlng.lng);
+        });
+
+        } else {
+            document.getElementById('map').hidden = true;
+            document.getElementById('manualEntryAlert').style.display = 'block';
+        }
+
+        function setLocation(lat, lng) {
+
+            if (marker) {
+                map.removeLayer(marker);
+            }
+
+            marker = L.marker([lat, lng]).addTo(map);
+            document.getElementById('latitude').value = lat;
+            document.getElementById('longitude').value = lng;
+
+            // Show GPS active badge
+            document.getElementById('gpsActiveBadge').style.display = 'inline-block';
+            document.getElementById('manualEntryAlert').style.display = 'none';
+
+            // Reverse geocode
+            fetch('{{ path('checkout_reverse_geocode') }}', {
+                method: 'POST',
+                headers: {'X-CSRF-Token': '{{ csrf_token('store') }}', 'Content-Type': 'application/json'},
+                body: JSON.stringify({lat: lat, lng: lng})
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (!data.success) {
+                    document.getElementById('manualEntryAlert').style.display = 'block';
+                } else {
+                    document.getElementById('shipping_address').value = data.address;
+                    const city = ['fès','fez'].includes(data.city.toLowerCase()) ? 'Fes' : data.city;
+                    if (city && !Array.from(cityField.options).some(opt => opt.value === city)) {
+                        cityField.add(new Option(city, city));
+                    }
+                    cityField.value = city;
+                    document.getElementById('shipping_zip').value = data.postcode;
+                    updateShippingFee();
+                }
+            }).catch(() => document.getElementById('manualEntryAlert').style.display = 'block');
+        }
+
+        function getCurrentLocation() {
+            if (map && navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(function(position) {
+                    const lat = position.coords.latitude;
+                    const lng = position.coords.longitude;
+                    map.setView([lat, lng], 15);
+                    setLocation(lat, lng);
+                }, function(error) {
+                    alert('Unable to get your location. Please select manually on the map or enter address.');
+                });
+            } else {
+                alert('Geolocation is not supported by this browser.');
+            }
+        }
+
+        // Monitor manual address entry
+        const addressField = document.getElementById('shipping_address');
+        const cityField = document.getElementById('shipping_city');
+
+        [addressField, cityField].forEach(field => {
+            field.addEventListener('input', function() {
+                if (addressField.value.trim() !== '' || cityField.value.trim() !== '') {
+                    // User is typing manually, hide GPS badge
+                    document.getElementById('gpsActiveBadge').style.display = 'none';
+                    document.getElementById('manualEntryAlert').style.display = 'block';
+                }
+            });
+        });
+
+        // Update shipping fee based on city
+        cityField.addEventListener('input', updateShippingFee);
+
+        function updateShippingFee() {
+            const city = cityField.value.toLowerCase().trim();
+            const isFes = city === 'fes' || city === 'fès' || city === 'fez';
+
+            const shippingFeeElement = document.getElementById('shippingFee');
+            const totalElement = document.getElementById('totalAmount');
+
+            if (isFes) {
+                shippingFeeElement.innerHTML = '<span class="free-shipping-badge">FREE</span>';
+                totalElement.textContent = subtotal.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',') + ' MAD';
+            } else {
+                shippingFeeElement.textContent = SHIPPING_FEE.toFixed(2) + ' MAD';
+                totalElement.textContent = (subtotal + SHIPPING_FEE).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',') + ' MAD';
+            }
+        }
+
+        // Payment method selection
+        function selectPayment(method, option) {
+            if (method === 'cash_on_delivery') {
+                document.getElementById('payment_cod').checked = true;
+
+                // Visual feedback
+                document.querySelectorAll('.payment-option').forEach(opt => {
+                    if (!opt.classList.contains('disabled')) {
+                        opt.style.borderColor = '#e9ecef';
+                        opt.style.background = 'white';
+                    }
+                });
+                option.style.borderColor = 'var(--primary-blue)';
+                option.style.background = '#f8f9fa';
+            }
+        }
+
+        function showComingSoon() {
+            alert('This payment method is coming soon! For now, please use Cash on Delivery.');
+        }
+
+        // Confirm shipping details even when the location lookup is unavailable.
+        document.getElementById('checkoutForm').addEventListener('submit', function(e) {
+            const lat = document.getElementById('latitude').value;
+            const lng = document.getElementById('longitude').value;
+            const address = document.getElementById('shipping_address').value.trim();
+            const city = document.getElementById('shipping_city').value.trim();
+            const name = document.getElementById('shipping_name').value.trim();
+            const phone = document.getElementById('shipping_phone').value.trim();
+
+            // Check name and phone (always required)
+            if (!name || !phone) {
+                e.preventDefault();
+                alert('Please fill in your name and phone number.');
+                return false;
+            }
+
+            if (!address || !city) {
+                e.preventDefault();
+                alert('Please confirm your address and city.');
+                return;
+            }
+
+            // Ensure only Cash on Delivery is selected
+            const selectedPayment = document.querySelector('input[name="payment_method"]:checked');
+            if (!selectedPayment || selectedPayment.value !== 'cash_on_delivery') {
+                e.preventDefault();
+                alert('Only Cash on Delivery is available at this time.');
+                document.getElementById('payment_cod').checked = true;
+                return false;
+            }
+
+            // All validation passed
+            return true;
+        });
+
+        // Initial shipping fee check
+        updateShippingFee();
+    </script>
+{% endblock %}

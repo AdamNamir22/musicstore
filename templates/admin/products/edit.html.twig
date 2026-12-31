@@ -1,0 +1,582 @@
+{% extends 'admin/admin_base.html.twig' %}
+
+{% block title %}Edit Product{% endblock %}
+{% block page_heading %}Edit Product{% endblock %}
+
+{% block body %}
+<div class="page-header">
+    <div class="d-flex justify-content-between align-items-center">
+        <div>
+            <h2 class="page-title">Edit Product</h2>
+            <p class="page-description">Update product information for: <strong>{{ product.name }}</strong></p>
+        </div>
+        <a href="{{ path('admin_products') }}" class="btn btn-outline-secondary">
+            <i class="fas fa-arrow-left me-2"></i> Back to Products
+        </a>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-8">
+        <div class="admin-card">
+            <div class="card-header-custom">
+                <h3 class="card-title">
+                    <i class="fas fa-edit me-2"></i>
+                    Product Information
+                </h3>
+            </div>
+
+            <form method="POST" enctype="multipart/form-data" id="productForm">
+                <input type="hidden" name="_token" value="{{ csrf_token('store') }}">
+                <!-- Product Name -->
+                <div class="mb-4">
+                    <label for="name" class="form-label">
+                        Product Name <span class="text-danger">*</span>
+                    </label>
+                    <input type="text"
+                           class="form-control form-control-lg"
+                           id="name"
+                           name="name"
+                           value="{{ product.name }}"
+                           required>
+                </div>
+
+                <!-- Description -->
+                <div class="mb-4">
+                    <label for="description" class="form-label">
+                        Description <span class="text-danger">*</span>
+                    </label>
+                    <textarea class="form-control"
+                              id="description"
+                              name="description"
+                              rows="5"
+                              required>{{ product.description }}</textarea>
+                </div>
+
+                <div class="row">
+                    <!-- Price -->
+                    <div class="col-md-6 mb-4">
+                        <label for="price" class="form-label">
+                            Price (MAD) <span class="text-danger">*</span>
+                        </label>
+                        <div class="input-group input-group-lg">
+                            <input type="number"
+                                   class="form-control"
+                                   id="price"
+                                   name="price"
+                                   step="0.01"
+                                   min="0"
+                                   value="{{ product.price }}"
+                                   required>
+                            <span class="input-group-text">MAD</span>
+                        </div>
+                    </div>
+
+                    <!-- Stock -->
+                    <div class="col-md-6 mb-4">
+                        <label for="stock" class="form-label">
+                            Stock Quantity <span class="text-danger">*</span>
+                        </label>
+                        <input type="number"
+                               class="form-control form-control-lg"
+                               id="stock"
+                               name="stock"
+                               min="0"
+                               value="{{ product.stock }}"
+                               required>
+                    </div>
+                </div>
+
+                <!-- Category -->
+                <div class="mb-4">
+                    <label for="category" class="form-label">
+                        Category <span class="text-danger">*</span>
+                    </label>
+                    <select class="form-select form-select-lg" id="category" name="category" required>
+                        <option value="">Select a category...</option>
+                        {% for category in categories %}
+                            <option value="{{ category.id }}" {{ product.category.id == category.id ? 'selected' : '' }}>
+                                {{ category.name }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <!-- Current Images -->
+                {% if product.images|length > 0 %}
+                <div class="mb-4">
+                    <label class="form-label">Current Images ({{ product.images|length }})</label>
+                    <div class="current-images-grid">
+                        {% for image in product.imageUrls %}
+                            <div class="current-image-item" id="image-{{ loop.index0 }}">
+                                <img src="{{ image }}" alt="{{ product.name }}">
+                                {% if loop.index == 1 %}
+                                    <div class="image-badge">Main</div>
+                                {% else %}
+                                    <div class="image-badge">{{ loop.index }}</div>
+                                {% endif %}
+                                <button type="button"
+                                        class="remove-existing-image-btn"
+                                        onclick="removeExistingImage({{ loop.index0 }}, '{{ image }}')">
+                                    <i class="fas fa-times"></i>
+                                </button>
+                                <input type="hidden" name="keep_images[]" value="{{ loop.index0 }}" id="keep-{{ loop.index0 }}">
+                            </div>
+                        {% endfor %}
+                    </div>
+                    <small class="text-muted">
+                        <i class="fas fa-info-circle me-1"></i>
+                        Click the X button to remove individual images. The first image is always the main product image.
+                    </small>
+                </div>
+                {% endif %}
+
+                <!-- Upload Additional Images -->
+                <div class="mb-4">
+                    <label for="images" class="form-label">
+                        Add More Images (Optional)
+                    </label>
+                    <div class="image-upload-container">
+                        <input type="file"
+                               class="form-control"
+                               id="images"
+                               name="new_images[]"
+                               accept="image/*"
+                               multiple
+                               onchange="previewMultipleImages(event)">
+                        <small class="text-muted d-block mt-2">
+                            <i class="fas fa-info-circle me-1"></i>
+                            Select additional images to add to the existing ones.
+                        </small>
+                        <div id="imagePreviewContainer" class="image-preview-container mt-3" style="display: none;">
+                            <div id="imagePreviews" class="image-previews"></div>
+                            <button type="button" class="btn btn-sm btn-danger mt-2" onclick="clearAllNewImages()">
+                                <i class="fas fa-times me-1"></i> Remove New Images
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Hidden field to track deleted images -->
+                <input type="hidden" name="deleted_images" id="deleted_images" value="">
+
+                <!-- Featured Checkbox -->
+                <div class="mb-4">
+                    <div class="form-check form-switch">
+                        <input class="form-check-input"
+                               type="checkbox"
+                               id="featured"
+                               name="featured"
+                               value="1"
+                               {{ product.featured ? 'checked' : '' }}>
+                        <label class="form-check-label" for="featured">
+                            <strong>Feature this product</strong>
+                            <br>
+                            <small class="text-muted">Featured products appear on the homepage</small>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Submit Buttons -->
+                <div class="d-flex gap-3 mt-4">
+                    <button type="submit" class="btn btn-primary-custom btn-lg">
+                        <i class="fas fa-save me-2"></i> Update Product
+                    </button>
+                    <a href="{{ path('admin_products') }}" class="btn btn-outline-secondary btn-lg">
+                        <i class="fas fa-times me-2"></i> Cancel
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Product Info Sidebar -->
+    <div class="col-lg-4">
+        <div class="admin-card">
+            <div class="card-header-custom">
+                <h3 class="card-title">
+                    <i class="fas fa-info-circle me-2"></i>
+                    Product Details
+                </h3>
+            </div>
+            <ul class="list-unstyled mb-0">
+                <li class="mb-3">
+                    <strong>Product ID:</strong><br>
+                    <span class="text-muted">#{{ product.id }}</span>
+                </li>
+                <li class="mb-3">
+                    <strong>Slug:</strong><br>
+                    <span class="text-muted">{{ product.slug }}</span>
+                </li>
+                <li class="mb-3">
+                    <strong>Created:</strong><br>
+                    <span class="text-muted">{{ product.createdAt|date('M d, Y h:i A') }}</span>
+                </li>
+                {% if product.updatedAt %}
+                <li class="mb-3">
+                    <strong>Last Updated:</strong><br>
+                    <span class="text-muted">{{ product.updatedAt|date('M d, Y h:i A') }}</span>
+                </li>
+                {% endif %}
+                <li class="mb-3">
+                    <strong>Total Images:</strong><br>
+                    <span class="text-muted">{{ product.images|length }} image(s)</span>
+                </li>
+            </ul>
+        </div>
+
+        <!-- Danger Zone -->
+        <div class="admin-card mt-3 border-danger">
+            <div class="card-header-custom">
+                <h3 class="card-title text-danger">
+                    <i class="fas fa-exclamation-triangle me-2"></i>
+                    Danger Zone
+                </h3>
+            </div>
+            <p class="mb-3">Deleting this product is permanent and cannot be undone.</p>
+            <button type="button"
+                    class="btn btn-danger w-100"
+                    onclick="confirmDelete()">
+                <i class="fas fa-trash me-2"></i> Delete Product
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Delete Confirmation Modal -->
+<div class="modal fade" id="deleteModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title">
+                    <i class="fas fa-exclamation-triangle me-2"></i>
+                    Confirm Deletion
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p class="mb-0">Are you sure you want to delete <strong>{{ product.name }}</strong>?</p>
+                <p class="text-muted small mb-0 mt-2">This action cannot be undone.</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <form action="{{ path('admin_product_delete', {id: product.id}) }}" method="POST" style="display: inline;">
+                <input type="hidden" name="_token" value="{{ csrf_token('store') }}">
+                    <button type="submit" class="btn btn-danger">
+                        <i class="fas fa-trash me-1"></i> Delete Product
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .form-label {
+        font-weight: 600;
+        font-size: 14px;
+        color: #2C3E50;
+        margin-bottom: 8px;
+    }
+
+    .form-control, .form-select {
+        border-radius: 10px;
+        border: 2px solid #e9ecef;
+        padding: 12px 16px;
+        transition: all 0.3s ease;
+    }
+
+    .form-control:focus, .form-select:focus {
+        border-color: var(--primary-blue);
+        box-shadow: 0 0 0 0.2rem rgba(37, 99, 235, 0.15);
+    }
+
+    .form-control-lg {
+        padding: 14px 18px;
+        font-size: 16px;
+    }
+
+    .input-group-text {
+        background: #f8f9fa;
+        border: 2px solid #e9ecef;
+        border-left: none;
+        color: #6c757d;
+        font-weight: 600;
+        border-radius: 0 10px 10px 0;
+    }
+
+    .current-images-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+        gap: 15px;
+        padding: 15px;
+        background: #f8f9fa;
+        border-radius: 10px;
+        margin-bottom: 10px;
+    }
+
+    .current-image-item {
+        position: relative;
+        border-radius: 10px;
+        overflow: hidden;
+        border: 3px solid #dee2e6;
+        transition: all 0.3s ease;
+    }
+
+    .current-image-item:hover {
+        border-color: var(--primary-blue);
+        transform: scale(1.05);
+    }
+
+    .current-image-item img {
+        width: 100%;
+        height: 120px;
+        object-fit: cover;
+        display: block;
+    }
+
+    .remove-existing-image-btn {
+        position: absolute;
+        top: 8px;
+        right: 8px;
+        background: #dc3545;
+        color: white;
+        border: none;
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.3s ease;
+        opacity: 0;
+    }
+
+    .current-image-item:hover .remove-existing-image-btn {
+        opacity: 1;
+    }
+
+    .remove-existing-image-btn:hover {
+        background: #c82333;
+        transform: scale(1.1);
+    }
+
+    .image-preview-container {
+        background: #f8f9fa;
+        border-radius: 10px;
+        padding: 20px;
+    }
+
+    .image-previews {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+        gap: 15px;
+        margin-bottom: 15px;
+    }
+
+    .image-preview-item {
+        position: relative;
+        border-radius: 10px;
+        overflow: hidden;
+        border: 3px solid var(--primary-blue);
+        background: white;
+    }
+
+    .image-preview-item img {
+        width: 100%;
+        height: 150px;
+        object-fit: cover;
+        display: block;
+    }
+
+    .image-badge {
+        position: absolute;
+        top: 8px;
+        left: 8px;
+        background: var(--primary-blue);
+        color: white;
+        padding: 4px 10px;
+        border-radius: 6px;
+        font-size: 12px;
+        font-weight: 600;
+    }
+
+    .image-badge-new {
+        position: absolute;
+        top: 8px;
+        left: 8px;
+        background: #10b981;
+        color: white;
+        padding: 4px 10px;
+        border-radius: 6px;
+        font-size: 12px;
+        font-weight: 600;
+    }
+
+    .remove-image-btn {
+        position: absolute;
+        top: 8px;
+        right: 8px;
+        background: #dc3545;
+        color: white;
+        border: none;
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.3s ease;
+    }
+
+    .remove-image-btn:hover {
+        background: #c82333;
+        transform: scale(1.1);
+    }
+
+    .form-check-input {
+        width: 50px;
+        height: 26px;
+        cursor: pointer;
+        border: 2px solid #dee2e6;
+    }
+
+    .form-check-input:checked {
+        background-color: var(--primary-blue);
+        border-color: var(--primary-blue);
+    }
+
+    .form-check-label {
+        margin-left: 10px;
+        cursor: pointer;
+    }
+
+    .border-danger {
+        border: 2px solid #dc3545 !important;
+    }
+
+    @media (max-width: 992px) {
+        .current-images-grid {
+            grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+        }
+    }
+</style>
+
+<script>
+    let selectedFiles = [];
+    let deletedImages = [];
+
+    // Remove existing image
+    function removeExistingImage(index, imageUrl) {
+        if (confirm('Are you sure you want to remove this image?')) {
+            // Hide the image visually
+            const imageElement = document.getElementById('image-' + index);
+            if (imageElement) {
+                imageElement.style.display = 'none';
+            }
+
+            // Remove the keep input so it won't be kept
+            const keepInput = document.getElementById('keep-' + index);
+            if (keepInput) {
+                keepInput.remove();
+            }
+
+            // Add to deleted list
+            deletedImages.push(index);
+            document.getElementById('deleted_images').value = deletedImages.join(',');
+
+        }
+    }
+
+    // Preview new images to add
+    function previewMultipleImages(event) {
+        const files = Array.from(event.target.files);
+        selectedFiles = files;
+
+        const previewContainer = document.getElementById('imagePreviews');
+        previewContainer.innerHTML = '';
+
+        if (files.length > 0) {
+            document.getElementById('imagePreviewContainer').style.display = 'block';
+
+            files.forEach((file, index) => {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const imageWrapper = document.createElement('div');
+                    imageWrapper.className = 'image-preview-item';
+                    imageWrapper.innerHTML = `
+                        <img src="${e.target.result}" alt="New Image ${index + 1}">
+                        <div class="image-badge-new">New</div>
+                        <button type="button" class="remove-image-btn" onclick="removeNewImage(${index})">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    `;
+                    previewContainer.appendChild(imageWrapper);
+                }
+                reader.readAsDataURL(file);
+            });
+        } else {
+            document.getElementById('imagePreviewContainer').style.display = 'none';
+        }
+    }
+
+    function removeNewImage(index) {
+        const dt = new DataTransfer();
+        const input = document.getElementById('images');
+        const files = Array.from(input.files);
+
+        files.forEach((file, i) => {
+            if (i !== index) {
+                dt.items.add(file);
+            }
+        });
+
+        input.files = dt.files;
+        previewMultipleImages({ target: input });
+    }
+
+    function clearAllNewImages() {
+        document.getElementById('images').value = '';
+        document.getElementById('imagePreviewContainer').style.display = 'none';
+        document.getElementById('imagePreviews').innerHTML = '';
+        selectedFiles = [];
+    }
+
+    function confirmDelete() {
+        const modal = new bootstrap.Modal(document.getElementById('deleteModal'));
+        modal.show();
+    }
+
+    // Form validation
+    document.getElementById('productForm').addEventListener('submit', function(e) {
+        const price = parseFloat(document.getElementById('price').value);
+        const stock = parseInt(document.getElementById('stock').value);
+
+        // Count remaining images (current images not marked for deletion)
+        const keepInputs = document.querySelectorAll('input[name="keep_images[]"]');
+        const remainingImages = keepInputs.length;
+        const newImages = document.getElementById('images').files.length;
+        const totalImages = remainingImages + newImages;
+
+        if (price <= 0) {
+            e.preventDefault();
+            alert('Price must be greater than 0');
+            return false;
+        }
+
+        if (stock < 0) {
+            e.preventDefault();
+            alert('Stock cannot be negative');
+            return false;
+        }
+
+        if (totalImages === 0) {
+            e.preventDefault();
+            alert('Product must have at least one image. Please add new images or keep existing ones.');
+            return false;
+        }
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,427 @@
+{% extends 'admin/admin_base.html.twig' %}
+
+{% block title %}Users Management{% endblock %}
+{% block page_heading %}Users Management{% endblock %}
+
+{% block body %}
+<div class="page-header">
+    <div>
+        <h2 class="page-title">Users Management</h2>
+        <p class="page-description">Manage customer accounts and admin roles</p>
+    </div>
+</div>
+
+<!-- Search Bar -->
+<div class="admin-card mb-4">
+    <div class="p-3">
+        <form method="GET" action="{{ path('admin_users') }}">
+            <div class="input-group">
+                <span class="input-group-text bg-white">
+                    <i class="fas fa-search text-primary"></i>
+                </span>
+                <input type="text"
+                       class="form-control"
+                       name="search"
+                       placeholder="Search users by name or email..."
+                       value="{{ search ?? '' }}"
+                       style="border-left: none;">
+                {% if search %}
+                    <a href="{{ path('admin_users') }}" class="btn btn-outline-secondary" title="Clear search">
+                        <i class="fas fa-times"></i>
+                    </a>
+                {% endif %}
+                <button type="submit" class="btn btn-primary">
+                    <i class="fas fa-search me-1"></i> Search
+                </button>
+            </div>
+            {% if search %}
+                <div class="mt-2">
+                    <small class="text-muted">
+                        <i class="fas fa-info-circle me-1"></i>
+                        Found <strong>{{ users|length }}</strong> user(s) matching "<strong>{{ search }}</strong>"
+                    </small>
+                </div>
+            {% endif %}
+        </form>
+    </div>
+</div>
+
+<!-- User Statistics Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="admin-card stat-card">
+            <div class="stat-card-body">
+                <div class="stat-icon" style="background: linear-gradient(135deg, #2563eb, #1d4ed8);">
+                    <i class="fas fa-users"></i>
+                </div>
+                <div class="stat-info">
+                    <div class="stat-value">{{ users|length }}</div>
+                    <div class="stat-label">Total Users</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="admin-card stat-card">
+            <div class="stat-card-body">
+                <div class="stat-icon" style="background: linear-gradient(135deg, #8b5cf6, #7c3aed);">
+                    <i class="fas fa-user-shield"></i>
+                </div>
+                <div class="stat-info">
+                    <div class="stat-value">{{ users|filter(u => 'ROLE_ADMIN' in u.roles)|length }}</div>
+                    <div class="stat-label">Administrators</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="admin-card stat-card">
+            <div class="stat-card-body">
+                <div class="stat-icon" style="background: linear-gradient(135deg, #10b981, #059669);">
+                    <i class="fas fa-shopping-bag"></i>
+                </div>
+                <div class="stat-info">
+                    <div class="stat-value">{{ users|filter(u => 'ROLE_ADMIN' not in u.roles)|length }}</div>
+                    <div class="stat-label">Customers</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Users Table -->
+<div class="admin-card">
+    <div class="card-header-custom">
+        <h3 class="card-title">
+            <i class="fas fa-users me-2"></i>
+            All Users
+            <span class="badge bg-primary ms-2">{{ users|length }}</span>
+        </h3>
+    </div>
+
+    {% if users|length > 0 %}
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead>
+                <tr>
+                    <th>User</th>
+                    <th>Email</th>
+                    <th>Role</th>
+                    <th>Joined</th>
+                    <th>Orders</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for user in users %}
+                <tr>
+                    <td>
+                        <div class="d-flex align-items-center">
+                            <div class="user-avatar-md me-3">
+                                {{ user.fullName[:2]|upper }}
+                            </div>
+                            <div>
+                                <div class="fw-semibold">{{ user.fullName }}</div>
+                                {% if user.id == app.user.id %}
+                                    <span class="badge bg-info">You</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </td>
+                    <td>
+                        <i class="fas fa-envelope text-muted me-2"></i>
+                        {{ user.email }}
+                    </td>
+                    <td>
+                        {% if 'ROLE_ADMIN' in user.roles %}
+                            <span class="badge bg-purple">
+                                <i class="fas fa-shield-alt me-1"></i> Administrator
+                            </span>
+                        {% else %}
+                            <span class="badge bg-light text-dark">
+                                <i class="fas fa-user me-1"></i> Customer
+                            </span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <div>{{ user.createdAt|date('M d, Y') }}</div>
+                        <small class="text-muted">{{ user.createdAt|date('h:i A') }}</small>
+                    </td>
+                    <td>
+                        <span class="badge bg-primary">
+                            <i class="fas fa-shopping-bag me-1"></i>
+                            {{ user.orders|length }} order(s)
+                        </span>
+                    </td>
+                    <td>
+                        <div class="btn-group" role="group">
+                            <a href="{{ path('admin_user_show', {id: user.id}) }}"
+                               class="btn btn-sm btn-outline-primary"
+                               title="View Details">
+                                <i class="fas fa-eye"></i>
+                            </a>
+
+                            {% if user.id != app.user.id %}
+                                <button type="button"
+                                        class="btn btn-sm btn-outline-{{ 'ROLE_ADMIN' in user.roles ? 'warning' : 'success' }}"
+                                        onclick="toggleAdmin({{ user.id }}, '{{ user.fullName|e('js') }}', {{ 'ROLE_ADMIN' in user.roles ? 'true' : 'false' }})"
+                                        title="Toggle Admin Role">
+                                    <i class="fas fa-{{ 'ROLE_ADMIN' in user.roles ? 'user-minus' : 'user-plus' }}"></i>
+                                </button>
+
+                                <button type="button"
+                                        class="btn btn-sm btn-outline-danger"
+                                        onclick="confirmDelete({{ user.id }}, '{{ user.fullName|e('js') }}')"
+                                        title="Delete User">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            {% else %}
+                                <button type="button"
+                                        class="btn btn-sm btn-outline-secondary"
+                                        disabled
+                                        title="Cannot modify your own account">
+                                    <i class="fas fa-lock"></i>
+                                </button>
+                            {% endif %}
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="text-center py-5">
+        <i class="fas fa-users fa-4x text-muted mb-3"></i>
+        <h4 class="text-muted">No Users Found</h4>
+        <p class="text-muted mb-0">
+            {% if search %}
+                No users match your search criteria.
+            {% else %}
+                No registered users yet.
+            {% endif %}
+        </p>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Toggle Admin Modal -->
+<div class="modal fade" id="toggleAdminModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header" id="toggleModalHeader">
+                <h5 class="modal-title" id="toggleModalTitle">
+                    <i class="fas fa-user-shield me-2"></i>
+                    Toggle Admin Role
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="toggleModalBody">
+                <!-- Dynamic content -->
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <form id="toggleAdminForm" method="POST" style="display: inline;">
+                <input type="hidden" name="_token" value="{{ csrf_token('store') }}">
+                    <button type="submit" class="btn" id="toggleAdminBtn">
+                        <!-- Dynamic button -->
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Delete Confirmation Modal -->
+<div class="modal fade" id="deleteModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title">
+                    <i class="fas fa-exclamation-triangle me-2"></i>
+                    Confirm Deletion
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p class="mb-0">Are you sure you want to delete user <strong id="userName"></strong>?</p>
+                <p class="text-muted small mb-0 mt-2">This action cannot be undone. All user data and orders will be deleted.</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <form id="deleteForm" method="POST" style="display: inline;">
+                <input type="hidden" name="_token" value="{{ csrf_token('store') }}">
+                    <button type="submit" class="btn btn-danger">
+                        <i class="fas fa-trash me-1"></i> Delete User
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    /* Search Bar Styling */
+    .input-group .input-group-text {
+        border-right: none;
+    }
+
+    .input-group .form-control:focus {
+        box-shadow: none;
+        border-color: var(--primary-blue);
+    }
+
+    /* Stat Cards */
+    .stat-card {
+        padding: 20px;
+        border: none;
+        transition: transform 0.3s ease;
+    }
+
+    .stat-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1) !important;
+    }
+
+    .stat-card-body {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+    }
+
+    .stat-icon {
+        width: 60px;
+        height: 60px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-size: 24px;
+    }
+
+    .stat-info {
+        flex: 1;
+    }
+
+    .stat-value {
+        font-size: 28px;
+        font-weight: 700;
+        color: #2C3E50;
+        margin-bottom: 5px;
+    }
+
+    .stat-label {
+        font-size: 13px;
+        color: #7F8C8D;
+        font-weight: 500;
+    }
+
+    /* User Avatar */
+    .user-avatar-md {
+        width: 45px;
+        height: 45px;
+        border-radius: 10px;
+        background: linear-gradient(135deg, #2563eb, #3b82f6);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-weight: 700;
+        font-size: 16px;
+    }
+
+    /* Purple Badge for Admin */
+    .bg-purple {
+        background: linear-gradient(135deg, #8b5cf6, #7c3aed) !important;
+        color: white;
+    }
+
+    /* Table Styling */
+    .table thead th {
+        background: #f8f9fa;
+        color: #2C3E50;
+        font-weight: 600;
+        font-size: 13px;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        border: none;
+        padding: 15px;
+    }
+
+    .table tbody tr {
+        border-bottom: 1px solid #f1f3f5;
+        transition: background-color 0.2s ease;
+    }
+
+    .table tbody tr:hover {
+        background: #f8f9fa;
+    }
+
+    .table tbody td {
+        padding: 15px;
+        vertical-align: middle;
+    }
+
+    .btn-group .btn {
+        border-radius: 8px !important;
+        margin: 0 2px;
+    }
+
+    .badge {
+        font-weight: 500;
+        padding: 6px 12px;
+        border-radius: 6px;
+    }
+
+    @media (max-width: 768px) {
+        .stat-value {
+            font-size: 24px;
+        }
+
+        .user-avatar-md {
+            width: 40px;
+            height: 40px;
+            font-size: 14px;
+        }
+    }
+</style>
+
+<script>
+    function toggleAdmin(userId, userName, isCurrentlyAdmin) {
+        const modal = new bootstrap.Modal(document.getElementById('toggleAdminModal'));
+        const form = document.getElementById('toggleAdminForm');
+        const btn = document.getElementById('toggleAdminBtn');
+        const body = document.getElementById('toggleModalBody');
+        const header = document.getElementById('toggleModalHeader');
+
+        form.action = '{{ path('admin_user_toggle_admin', {id: '__ID__'}) }}'.replace('__ID__', userId);
+
+        if (isCurrentlyAdmin) {
+            header.className = 'modal-header bg-warning text-white';
+            body.innerHTML = `<p class="mb-0">Remove administrator privileges from <strong class="selected-user"></strong>?</p><p class="text-muted small mb-0 mt-2">This user will be downgraded to a regular customer.</p>`;
+            body.querySelector('.selected-user').textContent = userName;
+            btn.className = 'btn btn-warning';
+            btn.innerHTML = '<i class="fas fa-user-minus me-1"></i> Remove Admin';
+        } else {
+            header.className = 'modal-header bg-success text-white';
+            body.innerHTML = `<p class="mb-0">Grant administrator privileges to <strong class="selected-user"></strong>?</p><p class="text-muted small mb-0 mt-2">This user will have full access to the admin panel.</p>`;
+            body.querySelector('.selected-user').textContent = userName;
+            btn.className = 'btn btn-success';
+            btn.innerHTML = '<i class="fas fa-user-plus me-1"></i> Grant Admin';
+        }
+
+        modal.show();
+    }
+
+    function confirmDelete(userId, userName) {
+        document.getElementById('userName').textContent = userName;
+        document.getElementById('deleteForm').action = '{{ path('admin_user_delete', {id: '__ID__'}) }}'.replace('__ID__', userId);
+
+        const modal = new bootstrap.Modal(document.getElementById('deleteModal'));
+        modal.show();
+    }
+</script>
+{% endblock %}

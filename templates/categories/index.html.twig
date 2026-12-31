@@ -1,0 +1,31 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Instrument categories - MusicStore{% endblock %}
+{% block stylesheets %}
+    {{ parent() }}
+    <style>
+        .collection { padding-block: 144px 80px; min-height: 75vh; }
+        .collection h1 { font-weight: 700; letter-spacing: -.04em; }
+        .collection-link { border-radius: 18px; border: 1px solid #dbe5fb; padding: 26px; background: white;
+            display: flex; flex-direction: column; height: 100%; color: var(--text-dark); text-decoration: none; }
+        .collection-link:is(:hover, :focus-visible) { border-color: var(--primary-blue); color: var(--dark-blue);
+            box-shadow: 0 8px 24px rgba(37,99,235,.10); }
+        .collection-link i { color: var(--primary-blue); }
+        .collection-link p { color: #4f6275; }
+    </style>
+{% endblock %}
+{% block body %}
+    <section class="container collection">
+        <h1>Shop by category</h1>
+        <p class="mb-4">Choose a family of instruments or <a href="{{ path('products_index') }}">browse the full catalog</a>.</p>
+        <div class="row g-4">
+            {% for category in categories %}
+                <div class="col-md-6 col-lg-4">
+                    {% include 'components/category-card.html.twig' with {category: category} only %}
+                </div>
+            {% else %}
+                <p>There are no categories yet.</p>
+            {% endfor %}
+        </div>
+    </section>
+{% endblock %}
